@@ -15,8 +15,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
 
   List<CashRecord> cashRecordList = [];
-  int totalExpenses = 0;
-  final FocusNode _buttonFocusNode = FocusNode(debugLabel: 'Menu Button');
+  int totalExpenses = 0, totalIncome = 0;
 
   @override
   void initState() {
@@ -29,7 +28,6 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     // TODO: implement dispose
     super.dispose();
-    _buttonFocusNode.dispose();
   }
 
   @override
@@ -39,79 +37,113 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         toolbarHeight: MediaQuery.of(context).size.height / 6,
         title: Column(
-          crossAxisAlignment: .start,
           children: [
-            Text('Monthly expenses', style: TextStyle(fontSize: 12.0),),
-            Text('RM${Utils.getAmountInDecimalString(totalExpenses)}')
+            Row(
+              mainAxisAlignment: .center,
+              children: [
+                Expanded(
+                  child: Card(
+                    child: ListTile(
+                      title: Text('Income', style: TextStyle(fontSize: 12.0),),
+                      subtitle:  Text('RM${Utils.getAmountInDecimalString(totalIncome)}'),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Card(
+                    child: ListTile(
+                      title: Text('Expenses', style: TextStyle(fontSize: 12.0),),
+                      subtitle:  Text('RM${Utils.getAmountInDecimalString(totalExpenses)}'),
+                    ),
+                  ),
+                ),
+
+              ],
+            ),
           ],
         ),
       ),
-      body: ListView.builder(
-        //shrinkWrap: true,
-        padding: EdgeInsets.all(8.0),
-        itemCount: cashRecordList.length,
-        itemBuilder: (context, index) {
-          final reversedOrder = cashRecordList.reversed.toList();
-          return Card(
-            child: ListTile(
-              focusNode: _buttonFocusNode,
-              key: ValueKey(reversedOrder[index].id),
-              title: Text("RM${Utils.getAmountInDecimalString(reversedOrder[index].amount)}"),
-              subtitle: Text(reversedOrder[index].description),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: reversedOrder[index], enableEdit: false,)),
-              ),
-              trailing: MenuAnchor(
-                animated: true,
-                childFocusNode: _buttonFocusNode,
-                menuChildren: [
-                  MenuItemButton(
-                    onPressed: () async {
-                      var result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: reversedOrder[index],)),
-                      );
-                      if(result == true) {
-                        readCashRecordFromDb();
-                      }
-                    },
-                    child: Text("Edit"),
-                  ),
-                  MenuItemButton(
-                    onPressed: () => showDialog(
-                      context: context,
-                      builder: (context) {
-                        return AlertDialog(
-                          content: Text("Are you sure to delete cash record ?"),
-                          actions: [
-                            TextButton(
-                              onPressed: () async  {
-                                Navigator.of(context).pop();
-                                await deleteCashRecordFromDb(reversedOrder[index].id!);
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await readCashRecordFromDb();
+        },
+        child: ListView.builder(
+          //shrinkWrap: true,
+          padding: EdgeInsets.all(8.0),
+          itemCount: cashRecordList.length,
+          itemBuilder: (context, index) {
+            return Card(
+              elevation: 5.0,
+              child: ListTile(
+                key: ValueKey(cashRecordList[index].id),
+                title: Text(cashRecordList[index].description),
+                subtitle: Text('${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index], enableEdit: false,)),
+                ),
+                trailing: Text("${getTypeSymbol(cashRecordList[index].type)}"
+                    "RM${Utils.getAmountInDecimalString(cashRecordList[index].amount)}"),
+                onLongPress: () {
+                  showModalBottomSheet(
+                    useSafeArea: true,
+                    context: context,
+                    builder: (context) {
+                      return Column(
+                        mainAxisSize: .min,
+                        children: [
+                          ListTile(
+                            leading: Icon(Icons.edit),
+                            title: Text('Edit'),
+                            onTap: () async {
+                              Navigator.pop(context);
+                              var result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index],)),
+                              );
+                              if(result == true) {
                                 readCashRecordFromDb();
-                              },
-                              child: Text("OK"),
-                            ),
-                            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text("Cancel"))
-                          ],
-                        );
-                      },
-                    ),
-                    child: Text("Delete"),
-                  ),
-                ],
-                builder: (context, controller, child) {
-                  return IconButton(
-                    onPressed: () => controller.isOpen ? controller.close() : controller.open(),
-                    icon: Icon(Icons.more_vert),
+                              }
+                            },
+                          ),
+                          ListTile(
+                            leading: Icon(Icons.delete),
+                            title: Text('Delete'),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              showDialog(
+                                context: context,
+                                builder: (context) {
+                                  return AlertDialog(
+                                    content: Text("Are you sure to delete cash record ?"),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () async  {
+                                          Navigator.of(context).pop();
+                                          await deleteCashRecordFromDb(cashRecordList[index].id!);
+                                          readCashRecordFromDb();
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text("delete successful")),
+                                          );
+                                        },
+                                        child: Text("OK"),
+                                      ),
+                                      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text("Cancel"))
+                                    ],
+                                  );
+                                },
+                              );
+                            }
+                          ),
+                        ],
+                      );
+                    },
                   );
                 },
               ),
-
-            ),
-          );
-        }
+            );
+          }
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
@@ -127,15 +159,20 @@ class _HomePageState extends State<HomePage> {
 
   readCashRecordFromDb() async {
     final db = await LocalDatabase.instance.appDatabase();
-    var data = await db.query(tbCashRecord);
+    var data = await db.query(tbCashRecord, orderBy: 'created_at DESC, date DESC, time DESC');
     setState(() {
       cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
-      totalExpenses = cashRecordList.map((e) => e.amount).fold(0, (a, b) => a + b);
+      totalExpenses = cashRecordList.where((element) => element.type == 0).map((e) => e.amount).fold(0, (a, b) => a + b);
+      totalIncome = cashRecordList.where((element) => element.type == 1).map((e) => e.amount).fold(0, (a, b) => a + b);
     });
   }
 
   deleteCashRecordFromDb(int id) async {
     final db = await LocalDatabase.instance.appDatabase();
     await db.rawDelete("DELETE FROM $tbCashRecord WHERE id = ? ", [id]);
+  }
+
+  String getTypeSymbol(int type){
+    return type == 0 ? '-' : '+';
   }
 }

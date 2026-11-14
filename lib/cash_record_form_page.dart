@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:my_budget_app/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
 import 'package:my_budget_app/shared_widget/amount_input.dart';
@@ -17,18 +18,36 @@ class CashRecordFormPage extends StatefulWidget {
 class _CashRecordFormPageState extends State<CashRecordFormPage> {
 
   String title = "Add cash record";
+  int selectedType = 0;
   final formKey = GlobalKey<FormState>();
   final amtController = TextEditingController();
   final descController = TextEditingController();
+  final dateController = TextEditingController();
+  final timeController = TextEditingController();
+  
+  final currentDateTime = DateTime.now();
+  final DateFormat dateFormatter = DateFormat('dd/MM/yyyy');
+  final DateFormat timeFormatter = DateFormat('h:mm a');
+
+  final Map<int, String> cashRecordType = {
+    0 : 'Expenses',
+    1 : 'Income'
+  };
 
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
-    if(widget.cashRecord != null){
+    if(widget.cashRecord != null) {
       title = "Cash record detail";
       amtController.text = Utils.getAmountInDecimalString(widget.cashRecord!.amount);
       descController.text = widget.cashRecord!.description;
+      dateController.text = widget.cashRecord!.date;
+      timeController.text = Utils.convertTimeTo12Hour(widget.cashRecord!.time);
+      selectedType = widget.cashRecord!.type;
+    } else {
+      dateController.text = dateFormatter.format(currentDateTime);
+      timeController.text = timeFormatter.format(currentDateTime);
     }
   }
 
@@ -61,29 +80,115 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                   return null;
                 },
               ),
-              ElevatedButton(
-                onPressed: !widget.enableEdit ? null : () async {
-                  if(formKey.currentState!.validate()) {
-                    CashRecord record = CashRecord(
-                      id: widget.cashRecord?.id,
-                      Utils.getAmountInCents(amtController.value.text),
-                      descController.value.text,
-                    );
-                    var db = await LocalDatabase.instance.appDatabase();
-                    if(widget.cashRecord != null){
-                      db.rawUpdate("UPDATE $tbCashRecord SET amount = ?, description =?  WHERE id = ? ",
-                        [record.amount, record.description, record.id],
+              SizedBox(height: 10.0),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      readOnly: true,
+                      enabled: widget.enableEdit,
+                      controller: dateController,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
+                        labelText: "Date",
+                      ),
+                      validator: (value) {
+                        if(value == null || value.isEmpty) {
+                          return "Please select a date";
+                        }
+                        return null;
+                      },
+                      onTap: () async {
+                        DateTime? selectedDate = await showDatePicker(
+                          context: context,
+                          firstDate: DateTime(currentDateTime.year),
+                          lastDate: currentDateTime,
+                          initialDate: currentDateTime,
+                        );
+
+                        if(selectedDate != null) {
+                          dateController.text = dateFormatter.format(selectedDate);
+                        }
+                      },
+                    ),
+                  ),
+                  SizedBox(width: 10.0),
+                  Expanded(
+                    child: TextFormField(
+                      readOnly: true,
+                      enabled: widget.enableEdit,
+                      controller: timeController,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
+                        labelText: "Time",
+                      ),
+                      validator: (value) {
+                        if(value == null || value.isEmpty) {
+                          return "Please select a time";
+                        }
+                        return null;
+                      },
+                      onTap: () async {
+                        TimeOfDay? selectedTime = await showTimePicker(
+                          context: context,
+                          initialTime: widget.cashRecord != null
+                              ? Utils.stringToTimeOfDay(widget.cashRecord!.time)
+                              : TimeOfDay.now(),
+                        );
+
+                        if(selectedTime != null) {
+                          timeController.text = selectedTime.format(context);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10.0),
+              DropdownMenu(
+                enabled: widget.enableEdit,
+                width: double.infinity,
+                inputDecorationTheme: InputDecorationTheme(
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
+                ),
+                initialSelection: selectedType,
+                dropdownMenuEntries: cashRecordType.entries.map((e) =>
+                    DropdownMenuEntry(value: e.key, label: e.value)).toList(),
+                onSelected: (value) => selectedType = value!,
+              ),
+              Visibility(
+                visible: widget.enableEdit,
+                child: ElevatedButton(
+                  onPressed: !widget.enableEdit ? null : () async {
+                    if(formKey.currentState!.validate()) {
+                      CashRecord record = CashRecord(
+                        id: widget.cashRecord?.id,
+                        Utils.getAmountInCents(amtController.value.text),
+                        descController.value.text,
+                        dateController.value.text,
+                        Utils.convertTimeTo24Hour(timeController.value.text),
+                        selectedType,
+                        createdAt: widget.cashRecord != null ?
+                        widget.cashRecord!.createdAt : Utils.convertToDbTimestamp(DateTime.now()),
                       );
-                    } else {
-                      db.insert(tbCashRecord, record.toJson());
+                      var db = await LocalDatabase.instance.appDatabase();
+                      if(widget.cashRecord != null) {
+                        db.rawUpdate("UPDATE $tbCashRecord SET "
+                            "amount = ?, description = ?, date = ?, time = ?, type = ? "
+                            "WHERE id = ? ",
+                          [record.amount, record.description, record.date, record.time, record.type, record.id],
+                        );
+                      } else {
+                        db.insert(tbCashRecord, record.toJson());
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text("Submit successful")),
+                      );
+                      Navigator.of(context).pop(true);
                     }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text("Submit successful"))
-                    );
-                    Navigator.of(context).pop(true);
-                  }
-                },
-                child: Text("Submit"),
+                  },
+                  child: Text("Submit"),
+                ),
               ),
             ],
           ),
