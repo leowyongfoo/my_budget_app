@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_budget_app/home_page.dart';
+import 'package:my_budget_app/transaction_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: .fromSeed(seedColor: Colors.blueGrey),
       ),
-      home: HomePage(),
+      home: TransactionPage(),//need to set to home page later
     );
   }
 }

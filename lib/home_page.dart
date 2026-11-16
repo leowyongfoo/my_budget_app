@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_budget_app/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
+import 'package:my_budget_app/transaction_page.dart';
 
 import 'utils.dart';
 import 'cash_record_form_page.dart';
@@ -15,7 +16,11 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
 
   List<CashRecord> cashRecordList = [];
-  int totalExpenses = 0, totalIncome = 0;
+  int pageIndex = 0, totalExpenses = 0, totalIncome = 0;
+  List<Widget> pageWidget = [
+    HomePage(),
+    TransactionPage()
+  ];
 
   @override
   void initState() {
@@ -57,102 +62,10 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-
               ],
             ),
           ],
         ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await readCashRecordFromDb();
-        },
-        child: ListView.builder(
-          //shrinkWrap: true,
-          padding: EdgeInsets.all(8.0),
-          itemCount: cashRecordList.length,
-          itemBuilder: (context, index) {
-            return Card(
-              elevation: 5.0,
-              child: ListTile(
-                key: ValueKey(cashRecordList[index].id),
-                title: Text(cashRecordList[index].description),
-                subtitle: Text('${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index], enableEdit: false,)),
-                ),
-                trailing: Text("${getTypeSymbol(cashRecordList[index].type)}"
-                    "RM${Utils.getAmountInDecimalString(cashRecordList[index].amount)}"),
-                onLongPress: () {
-                  showModalBottomSheet(
-                    useSafeArea: true,
-                    context: context,
-                    builder: (context) {
-                      return Column(
-                        mainAxisSize: .min,
-                        children: [
-                          ListTile(
-                            leading: Icon(Icons.edit),
-                            title: Text('Edit'),
-                            onTap: () async {
-                              Navigator.pop(context);
-                              var result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index],)),
-                              );
-                              if(result == true) {
-                                readCashRecordFromDb();
-                              }
-                            },
-                          ),
-                          ListTile(
-                            leading: Icon(Icons.delete),
-                            title: Text('Delete'),
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              showDialog(
-                                context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    content: Text("Are you sure to delete cash record ?"),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () async  {
-                                          Navigator.of(context).pop();
-                                          await deleteCashRecordFromDb(cashRecordList[index].id!);
-                                          readCashRecordFromDb();
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text("delete successful")),
-                                          );
-                                        },
-                                        child: Text("OK"),
-                                      ),
-                                      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text("Cancel"))
-                                    ],
-                                  );
-                                },
-                              );
-                            }
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
-            );
-          }
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        child: Icon(Icons.add),
-        onPressed: () async {
-          var result = await Navigator.push(context, MaterialPageRoute(builder: (context) => CashRecordFormPage()));
-          if(result == true) {
-            readCashRecordFromDb();
-          }
-        },
       ),
     );
   }
