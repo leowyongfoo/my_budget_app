@@ -5,7 +5,7 @@ import 'package:my_budget_app/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
 import 'package:my_budget_app/shared_widget/amount_input.dart';
 
-import 'utils.dart';
+import '../utils.dart';
 
 class CashRecordFormPage extends StatefulWidget {
   final CashRecord? cashRecord;
@@ -17,7 +17,6 @@ class CashRecordFormPage extends StatefulWidget {
 }
 
 class _CashRecordFormPageState extends State<CashRecordFormPage> {
-
   String title = "Add cash record";
   int selectedType = 0;
   final formKey = GlobalKey<FormState>();
@@ -25,21 +24,18 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
   final descController = TextEditingController();
   final dateController = TextEditingController();
   final timeController = TextEditingController();
-  
+
   final currentDateTime = DateTime.now();
   final DateFormat dateFormatter = DateFormat('dd/MM/yyyy');
   final DateFormat timeFormatter = DateFormat('h:mm a');
 
-  final Map<int, String> cashRecordType = {
-    0 : 'Expenses',
-    1 : 'Income'
-  };
+  final Map<int, String> cashRecordType = {0: 'Expenses', 1: 'Income'};
 
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
-    if(widget.cashRecord != null) {
+    if (widget.cashRecord != null) {
       title = "Cash record detail";
       amtController.text = Utils.getAmountInDecimalString(widget.cashRecord!.amount);
       descController.text = widget.cashRecord!.description;
@@ -55,8 +51,8 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar( 
-        title: Text(title) ,
+      appBar: AppBar(
+        title: Text(title),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
       body: Padding(
@@ -71,11 +67,11 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                 enabled: widget.enableEdit,
                 controller: descController,
                 decoration: InputDecoration(
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
-                    labelText: "Description",
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
+                  labelText: "Description",
                 ),
                 validator: (value) {
-                  if(value == null || value.isEmpty) {
+                  if (value == null || value.isEmpty) {
                     return "Please enter description";
                   }
                   return null;
@@ -94,7 +90,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                         labelText: "Date",
                       ),
                       validator: (value) {
-                        if(value == null || value.isEmpty) {
+                        if (value == null || value.isEmpty) {
                           return "Please select a date";
                         }
                         return null;
@@ -107,7 +103,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                           initialDate: currentDateTime,
                         );
 
-                        if(selectedDate != null) {
+                        if (selectedDate != null) {
                           dateController.text = dateFormatter.format(selectedDate);
                         }
                       },
@@ -124,7 +120,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                         labelText: "Time",
                       ),
                       validator: (value) {
-                        if(value == null || value.isEmpty) {
+                        if (value == null || value.isEmpty) {
                           return "Please select a time";
                         }
                         return null;
@@ -137,7 +133,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                               : TimeOfDay.now(),
                         );
 
-                        if(selectedTime != null) {
+                        if (selectedTime != null) {
                           timeController.text = selectedTime.format(context);
                         }
                       },
@@ -153,42 +149,52 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
                 ),
                 initialSelection: selectedType,
-                dropdownMenuEntries: cashRecordType.entries.map((e) =>
-                    DropdownMenuEntry(value: e.key, label: e.value)).toList(),
+                dropdownMenuEntries: cashRecordType.entries
+                    .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
+                    .toList(),
                 onSelected: (value) => selectedType = value!,
               ),
               Visibility(
                 visible: widget.enableEdit,
                 child: ElevatedButton(
-                  onPressed: !widget.enableEdit ? null : () async {
-                    if(formKey.currentState!.validate()) {
-                      CashRecord record = CashRecord(
-                        id: widget.cashRecord?.id,
-                        Utils.getAmountInCents(amtController.value.text),
-                        descController.value.text,
-                        dateController.value.text,
-                        Utils.convertTimeTo24Hour(timeController.value.text),
-                        selectedType,
-                        createdAt: widget.cashRecord != null ?
-                        widget.cashRecord!.createdAt : Utils.convertToDbTimestamp(DateTime.now()),
-                      );
-                      var db = await LocalDatabase.instance.appDatabase();
-                      if(widget.cashRecord != null) {
-                        db.rawUpdate("UPDATE $tbCashRecord SET "
-                            "amount = ?, description = ?, date = ?, time = ?, type = ? "
-                            "WHERE id = ? ",
-                          [record.amount, record.description, record.date, record.time, record.type, record.id],
-                        );
-                      } else {
-                        db.insert(tbCashRecord, record.toJson());
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text("Submit successful")),
-                      );
-                      context.pop(true);
-                      //Navigator.of(context).pop(true);
-                    }
-                  },
+                  onPressed: !widget.enableEdit
+                      ? null
+                      : () async {
+                          if (formKey.currentState!.validate()) {
+                            CashRecord record = CashRecord(
+                              id: widget.cashRecord?.id,
+                              amount: Utils.getAmountInCents(amtController.value.text),
+                              description: descController.value.text,
+                              date: dateController.value.text,
+                              time: Utils.convertTimeTo24Hour(timeController.value.text),
+                              type: selectedType,
+                              createdAt: widget.cashRecord != null
+                                  ? widget.cashRecord!.createdAt
+                                  : Utils.convertToDbTimestamp(DateTime.now()),
+                            );
+                            var db = await LocalDatabase.instance.appDatabase();
+                            if (widget.cashRecord != null) {
+                              db.rawUpdate(
+                                "UPDATE $tbCashRecord SET "
+                                "amount = ?, description = ?, date = ?, time = ?, type = ? "
+                                "WHERE id = ? ",
+                                [
+                                  record.amount,
+                                  record.description,
+                                  record.date,
+                                  record.time,
+                                  record.type,
+                                  record.id,
+                                ],
+                              );
+                            } else {
+                              db.insert(tbCashRecord, record.toJson());
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Submit successful")));
+                            context.pop(true);
+                            //Navigator.of(context).pop(true);
+                          }
+                        },
                   child: Text("Submit"),
                 ),
               ),

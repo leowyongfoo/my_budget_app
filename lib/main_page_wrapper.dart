@@ -23,6 +23,7 @@ class _MainPageWrapperState extends State<MainPageWrapper> {
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.monetization_on), label: 'Transaction'),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Setting'),
         ],
         fixedColor: Colors.blueGrey,
         unselectedItemColor: Colors.blueGrey,
@@ -38,6 +39,8 @@ class _MainPageWrapperState extends State<MainPageWrapper> {
         GoRouter.of(context).go('/');
       case 1:
         GoRouter.of(context).go('transaction');
+      case 2:
+        GoRouter.of(context).go('setting');
     }
     setState(() {
       selectedIndex = index;

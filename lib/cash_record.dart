@@ -19,16 +19,24 @@ class CashRecord {
   final int type;
   final String? createdAt;
 
-  CashRecord(this.amount, this.description, this.date, this.time, this.type, {this.id, this.createdAt});
+  CashRecord({
+    this.id,
+    required this.amount,
+    required this.description,
+    required this.date,
+    required this.time,
+    required this.type,
+    this.createdAt,
+  });
 
-  CashRecord.fromJson(Map<String, dynamic> json) :
-        id = json['id'] as int,
-        amount = json['amount'] as int,
-        description = json['description'] as String,
-        date = json['date'] as String,
-        time = json['time'] as String,
-        type = json['type'] as int,
-        createdAt = json['created_at'] as String;
+  CashRecord.fromJson(Map<String, dynamic> json)
+    : id = json['id'] as int,
+      amount = json['amount'] as int,
+      description = json['description'] as String,
+      date = json['date'] as String,
+      time = json['time'] as String,
+      type = json['type'] as int,
+      createdAt = json['created_at'] as String;
 
   Map<String, Object?> toJson() {
     return {
@@ -38,7 +46,7 @@ class CashRecord {
       CashRecordFields.date: date,
       CashRecordFields.time: time,
       CashRecordFields.type: type,
-      CashRecordFields.createdAt: createdAt
+      CashRecordFields.createdAt: createdAt,
     };
   }
 }

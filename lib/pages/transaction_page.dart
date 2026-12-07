@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:my_budget_app/providers/transaction_model.dart';
 import 'package:my_budget_app/utils.dart';
+import 'package:provider/provider.dart';
 
-import 'cash_record.dart';
+import '../cash_record.dart';
 import 'cash_record_form_page.dart';
-import 'local_database.dart';
+import '../local_database.dart';
 
 class TransactionPage extends StatefulWidget {
   const TransactionPage({super.key});
@@ -15,18 +17,19 @@ class TransactionPage extends StatefulWidget {
 
 class _TransactionPageState extends State<TransactionPage> {
 
-  List<CashRecord> cashRecordList = [];
+  // List<CashRecord> cashRecordList = [];
   int totalExpenses = 0, totalIncome = 0;
 
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
-    readCashRecordFromDb();
+    //readCashRecordFromDb();
   }
 
   @override
   Widget build(BuildContext context) {
+    final model = Provider.of<TransactionModel>(context);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
@@ -35,13 +38,14 @@ class _TransactionPageState extends State<TransactionPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          await readCashRecordFromDb();
+          await model.readCashRecordFromDb();
         },
         child: ListView.builder(
           //shrinkWrap: true,
             padding: EdgeInsets.all(8.0),
-            itemCount: cashRecordList.length + 1,
+            itemCount: model.cashRecordList.length + 1,
             itemBuilder: (context, index) {
+              List<CashRecord> cashRecordList = model.cashRecordList;
               if(index == cashRecordList.length) {
                 return const SizedBox(height: 80);
               }
@@ -49,6 +53,9 @@ class _TransactionPageState extends State<TransactionPage> {
                 elevation: 5.0,
                 child: ListTile(
                   key: ValueKey(cashRecordList[index].id),
+                  leading: CircleAvatar(
+                    child: Text(cashRecordList[index].description[0]),
+                  ),
                   title: Text(cashRecordList[index].description),
                   subtitle: Text('${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}'),
                   onTap: () => context.push('/transaction/details', extra: cashRecordList[index]),
@@ -82,42 +89,42 @@ class _TransactionPageState extends State<TransactionPage> {
                                   extra: cashRecordList[index],
                                 );
                                 if(result == true) {
-                                  readCashRecordFromDb();
+                                  model.readCashRecordFromDb();
                                 }
                               },
                             ),
                             ListTile(
-                                leading: Icon(Icons.delete),
-                                title: Text('Delete'),
-                                onTap: () {
-                                  Navigator.of(context).pop();
-                                  showDialog(
-                                    context: context,
-                                    builder: (context) {
-                                      return AlertDialog(
-                                        title: Text('Delete record?'),
-                                        content: Text("This will permanently delete record.\nThis action cannot be undone"),
-                                        actions: [
-                                          ElevatedButton(
-                                            onPressed: () async  {
-                                              Navigator.of(context).pop();
-                                              await deleteCashRecordFromDb(cashRecordList[index].id!);
-                                              readCashRecordFromDb();
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                SnackBar(content: Text("delete successful")),
-                                              );
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.red,
-                                            ),
-                                            child: Text("Delete record"),
+                              leading: Icon(Icons.delete),
+                              title: Text('Delete'),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                showDialog(
+                                  context: context,
+                                  builder: (context) {
+                                    return AlertDialog(
+                                      title: Text('Delete record?'),
+                                      content: Text("This will permanently delete record.\nThis action cannot be undone"),
+                                      actions: [
+                                        ElevatedButton(
+                                          onPressed: () async  {
+                                            Navigator.of(context).pop();
+                                            await model.deleteCashRecordFromDb(cashRecordList[index].id!);
+                                            model.readCashRecordFromDb();
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text("delete successful")),
+                                            );
+                                          },
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.red,
                                           ),
-                                          ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text("Cancel")),
-                                        ],
-                                      );
-                                    },
-                                  );
-                                }
+                                          child: Text("Delete record"),
+                                        ),
+                                        ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text("Cancel")),
+                                      ],
+                                    );
+                                  },
+                                );
+                              },
                             ),
                           ],
                         );
@@ -132,30 +139,39 @@ class _TransactionPageState extends State<TransactionPage> {
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
         onPressed: () async {
-          var result = await context.push('/transaction/details');
+          final uri = Uri(
+            path: '/transaction/details',
+            queryParameters: {
+              'editable': 'true',
+            },
+          );
+          var result = await context.push(
+            uri.toString(),
+          );
+          //var result = await context.push('/transaction/details');
           //var result = await Navigator.push(context, MaterialPageRoute(builder: (context) => CashRecordFormPage()));
           if(result == true) {
-            readCashRecordFromDb();
+            model.readCashRecordFromDb();
           }
         },
       ),
     );
   }
 
-  readCashRecordFromDb() async {
-    final db = await LocalDatabase.instance.appDatabase();
-    var data = await db.query(tbCashRecord, orderBy: 'created_at DESC, date DESC, time DESC');
-    setState(() {
-      cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
-      totalExpenses = cashRecordList.where((element) => element.type == 0).map((e) => e.amount).fold(0, (a, b) => a + b);
-      totalIncome = cashRecordList.where((element) => element.type == 1).map((e) => e.amount).fold(0, (a, b) => a + b);
-    });
-  }
+  // readCashRecordFromDb() async {
+  //   final db = await LocalDatabase.instance.appDatabase();
+  //   var data = await db.query(tbCashRecord, orderBy: 'created_at DESC, date DESC, time DESC');
+  //   setState(() {
+  //     cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
+  //     totalExpenses = cashRecordList.where((element) => element.type == 0).map((e) => e.amount).fold(0, (a, b) => a + b);
+  //     totalIncome = cashRecordList.where((element) => element.type == 1).map((e) => e.amount).fold(0, (a, b) => a + b);
+  //   });
+  // }
 
-  deleteCashRecordFromDb(int id) async {
-    final db = await LocalDatabase.instance.appDatabase();
-    await db.rawDelete("DELETE FROM $tbCashRecord WHERE id = ? ", [id]);
-  }
+  // deleteCashRecordFromDb(int id) async {
+  //   final db = await LocalDatabase.instance.appDatabase();
+  //   await db.rawDelete("DELETE FROM $tbCashRecord WHERE id = ? ", [id]);
+  // }
 
   String getTypeSymbol(int type){
     return type == 0 ? '-' : '+';

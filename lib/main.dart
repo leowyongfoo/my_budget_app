@@ -1,15 +1,29 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/cash_record.dart';
-import 'package:my_budget_app/home_page.dart';
+import 'package:my_budget_app/pages/home_page.dart';
 import 'package:my_budget_app/main_page_wrapper.dart';
-import 'package:my_budget_app/transaction_page.dart';
+import 'package:my_budget_app/pages/setting_page.dart';
+import 'package:my_budget_app/providers/home_model.dart';
+import 'package:my_budget_app/providers/theme_model.dart';
+import 'package:my_budget_app/providers/transaction_model.dart';
+import 'package:my_budget_app/pages/transaction_page.dart';
+import 'package:provider/provider.dart';
 
-import 'cash_record_form_page.dart';
+import 'pages/cash_record_form_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => HomeModel()),
+        ChangeNotifierProvider(create: (context) => TransactionModel()),
+        ChangeNotifierProvider(create: (context) => ThemeModel()),
+      ],
+      child: const MyApp(),
+    )
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -17,9 +31,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeModel = Provider.of<ThemeModel>(context);
     return MaterialApp.router(
       title: 'My budget app',
-      theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.blueGrey)),
+      theme: themeModel.lightTheme,
+      darkTheme: themeModel.darkTheme,
+      themeMode: themeModel.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       routerConfig: _router,
     );
   }
@@ -55,6 +72,7 @@ final GoRouter _router = GoRouter(
             ),
           ]
         ),
+        GoRoute(path: '/setting', builder: (context, state) => SettingPage()),
       ],
     ),
     GoRoute(path: '/addCashRecord', builder: (context, state) => CashRecordFormPage()),
