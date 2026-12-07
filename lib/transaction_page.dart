@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/utils.dart';
 
 import 'cash_record.dart';
@@ -30,32 +31,7 @@ class _TransactionPageState extends State<TransactionPage> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         toolbarHeight: MediaQuery.of(context).size.height / 6,
-        title: Column(
-          children: [
-            Row(
-              mainAxisAlignment: .center,
-              children: [
-                Expanded(
-                  child: Card(
-                    child: ListTile(
-                      title: Text('Income', style: TextStyle(fontSize: 12.0),),
-                      subtitle:  Text('RM${Utils.getAmountInDecimalString(totalIncome)}'),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Card(
-                    child: ListTile(
-                      title: Text('Expenses', style: TextStyle(fontSize: 12.0),),
-                      subtitle:  Text('RM${Utils.getAmountInDecimalString(totalExpenses)}'),
-                    ),
-                  ),
-                ),
-
-              ],
-            ),
-          ],
-        ),
+        title: Text('Transaction')
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -75,10 +51,11 @@ class _TransactionPageState extends State<TransactionPage> {
                   key: ValueKey(cashRecordList[index].id),
                   title: Text(cashRecordList[index].description),
                   subtitle: Text('${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index], enableEdit: false,)),
-                  ),
+                  onTap: () => context.push('/transaction/details', extra: cashRecordList[index]),
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index], enableEdit: false,)),
+                  // ),
                   trailing: Text("${getTypeSymbol(cashRecordList[index].type)}"
                       "RM${Utils.getAmountInDecimalString(cashRecordList[index].amount)}"),
                   onLongPress: () {
@@ -94,9 +71,15 @@ class _TransactionPageState extends State<TransactionPage> {
                               title: Text('Edit'),
                               onTap: () async {
                                 Navigator.pop(context);
-                                var result = await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index],)),
+                                final uri = Uri(
+                                  path: '/transaction/details',
+                                  queryParameters: {
+                                    'editable': 'true',
+                                  },
+                                );
+                                var result = await context.push(
+                                  uri.toString(),
+                                  extra: cashRecordList[index],
                                 );
                                 if(result == true) {
                                   readCashRecordFromDb();
@@ -149,7 +132,8 @@ class _TransactionPageState extends State<TransactionPage> {
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
         onPressed: () async {
-          var result = await Navigator.push(context, MaterialPageRoute(builder: (context) => CashRecordFormPage()));
+          var result = await context.push('/transaction/details');
+          //var result = await Navigator.push(context, MaterialPageRoute(builder: (context) => CashRecordFormPage()));
           if(result == true) {
             readCashRecordFromDb();
           }

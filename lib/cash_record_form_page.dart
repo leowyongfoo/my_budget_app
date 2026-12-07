@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:my_budget_app/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
@@ -184,7 +185,8 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text("Submit successful")),
                       );
-                      Navigator.of(context).pop(true);
+                      context.pop(true);
+                      //Navigator.of(context).pop(true);
                     }
                   },
                   child: Text("Submit"),
