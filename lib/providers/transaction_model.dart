@@ -7,9 +7,7 @@ class TransactionModel with ChangeNotifier {
 
   List<CashRecord> _cashRecordList = [];
 
-  TransactionModel(){
-    readCashRecordFromDb();
-  }
+  TransactionModel();
 
   List<CashRecord> get cashRecordList => _cashRecordList;
 

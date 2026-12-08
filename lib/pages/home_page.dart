@@ -22,6 +22,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     // TODO: implement initState
+    Provider.of<HomeModel>(context, listen: false).readCashRecordFromDb();
     super.initState();
   }
 

@@ -9,9 +9,7 @@ class HomeModel extends ChangeNotifier {
   int get totalExpenses => _totalExpenses;
   int get totalIncome => _totalIncome;
 
-  HomeModel(){
-    readCashRecordFromDb();
-  }
+  HomeModel();
 
   readCashRecordFromDb() async {
     final db = await LocalDatabase.instance.appDatabase();

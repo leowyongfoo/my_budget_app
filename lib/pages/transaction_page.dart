@@ -25,6 +25,7 @@ class _TransactionPageState extends State<TransactionPage> {
     // TODO: implement initState
     super.initState();
     //readCashRecordFromDb();
+    Provider.of<TransactionModel>(context, listen: false).readCashRecordFromDb();
   }
 
   @override
