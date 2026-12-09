@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/cash_record.dart';
+import 'package:my_budget_app/pages/currency_page.dart';
 import 'package:my_budget_app/pages/home_page.dart';
 import 'package:my_budget_app/main_page_wrapper.dart';
 import 'package:my_budget_app/pages/setting_page.dart';
@@ -72,6 +73,7 @@ final GoRouter _router = GoRouter(
             ),
           ]
         ),
+        GoRoute(path: '/currency', builder: (context, state) => CurrencyPage()),
         GoRoute(path: '/setting', builder: (context, state) => SettingPage()),
       ],
     ),

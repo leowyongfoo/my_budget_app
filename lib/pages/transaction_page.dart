@@ -17,14 +17,10 @@ class TransactionPage extends StatefulWidget {
 
 class _TransactionPageState extends State<TransactionPage> {
 
-  // List<CashRecord> cashRecordList = [];
-  int totalExpenses = 0, totalIncome = 0;
-
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
-    //readCashRecordFromDb();
     Provider.of<TransactionModel>(context, listen: false).readCashRecordFromDb();
   }
 

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 class MainPageWrapper extends StatefulWidget {
   final Widget child;
-  final bool? hideBottomNavBar;
+  final bool hideBottomNavBar;
   const MainPageWrapper({super.key, required this.child, this.hideBottomNavBar = false});
 
   @override
@@ -23,6 +23,7 @@ class _MainPageWrapperState extends State<MainPageWrapper> {
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.monetization_on), label: 'Transaction'),
+          BottomNavigationBarItem(icon: Icon(Icons.currency_exchange), label: 'Currency'),
           BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Setting'),
         ],
         fixedColor: Colors.blueGrey,
@@ -40,6 +41,8 @@ class _MainPageWrapperState extends State<MainPageWrapper> {
       case 1:
         GoRouter.of(context).go('transaction');
       case 2:
+        GoRouter.of(context).go('currency');
+      case 3:
         GoRouter.of(context).go('setting');
     }
     setState(() {
