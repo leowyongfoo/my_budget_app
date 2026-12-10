@@ -32,4 +32,12 @@ class Utils {
   static String convertToDbTimestamp(DateTime time) {
     return DateFormat("yyyy-MM-dd HH:mm:ss").format(time);
   }
+
+  static String DMYFormatter(DateTime dateTime) {
+    return DateFormat('dd/MM/yyyy').format(dateTime);
+  }
+
+  static String YMDFormatter(DateTime dateTime) {
+    return DateFormat('yyyy-MM-dd').format(dateTime);
+  }
 }

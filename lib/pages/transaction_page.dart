@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/providers/transaction_model.dart';
+import 'package:my_budget_app/shared_widget/loading_indicator.dart';
 import 'package:my_budget_app/utils.dart';
 import 'package:provider/provider.dart';
 
@@ -16,12 +17,18 @@ class TransactionPage extends StatefulWidget {
 }
 
 class _TransactionPageState extends State<TransactionPage> {
+  final dateRangeController = TextEditingController();
 
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
-    Provider.of<TransactionModel>(context, listen: false).readCashRecordFromDb();
+    final model = Provider.of<TransactionModel>(context, listen: false);
+    model.resetDateRange(notify: false);
+    model.readCashRecordFromDb();
+    dateRangeController.text =
+        "${Utils.DMYFormatter(model.dateTimeRange.start)} - "
+        "${Utils.DMYFormatter(model.dateTimeRange.end)}";
   }
 
   @override
@@ -31,123 +38,156 @@ class _TransactionPageState extends State<TransactionPage> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         toolbarHeight: MediaQuery.of(context).size.height / 6,
-        title: Text('Transaction')
+        title: TextFormField(
+          readOnly: true,
+          controller: dateRangeController,
+          decoration: InputDecoration(
+            //border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
+            suffixIcon: Icon(Icons.arrow_drop_down),
+          ),
+          onTap: () async {
+            final selectedDateRange = await showDateRangePicker(
+              context: context,
+              firstDate: model.currentDateTime.subtract(Duration(days: 365)),
+              lastDate: model.currentDateTime,
+              initialDateRange: model.dateTimeRange,
+              currentDate: model.currentDateTime,
+            );
+
+            if (selectedDateRange != null) {
+              print('selectedDate: ${selectedDateRange.toString()}');
+              model.updateDateTimeRange(selectedDateRange);
+              dateRangeController.text =
+                  "${Utils.DMYFormatter(model.dateTimeRange.start)} - "
+                  "${Utils.DMYFormatter(model.dateTimeRange.end)}";
+            }
+          },
+        ),
+        bottom: model.isLoading
+            ? PreferredSize(
+                preferredSize: Size.fromHeight(4.0),
+                child: LinearProgressIndicator(minHeight: 4.0),
+              )
+            : null,
       ),
       body: RefreshIndicator(
         onRefresh: () async {
           await model.readCashRecordFromDb();
         },
-        child: ListView.builder(
-          //shrinkWrap: true,
-            padding: EdgeInsets.all(8.0),
-            itemCount: model.cashRecordList.length + 1,
-            itemBuilder: (context, index) {
-              List<CashRecord> cashRecordList = model.cashRecordList;
-              if(index == cashRecordList.length) {
-                return const SizedBox(height: 80);
-              }
-              return Card(
-                elevation: 5.0,
-                child: ListTile(
-                  key: ValueKey(cashRecordList[index].id),
-                  leading: CircleAvatar(
-                    child: Text(cashRecordList[index].description[0]),
-                  ),
-                  title: Text(cashRecordList[index].description),
-                  subtitle: Text('${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}'),
-                  onTap: () => context.push('/transaction/details', extra: cashRecordList[index]),
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index], enableEdit: false,)),
-                  // ),
-                  trailing: Text("${getTypeSymbol(cashRecordList[index].type)}"
-                      "RM${Utils.getAmountInDecimalString(cashRecordList[index].amount)}"),
-                  onLongPress: () {
-                    showModalBottomSheet(
-                      useSafeArea: true,
-                      context: context,
-                      builder: (context) {
-                        return Column(
-                          mainAxisSize: .min,
-                          children: [
-                            ListTile(
-                              leading: Icon(Icons.edit),
-                              title: Text('Edit'),
-                              onTap: () async {
-                                Navigator.pop(context);
-                                final uri = Uri(
-                                  path: '/transaction/details',
-                                  queryParameters: {
-                                    'editable': 'true',
+        child: model.isLoading
+            ? SizedBox.shrink()
+            : ListView.builder(
+                //shrinkWrap: true,
+                padding: EdgeInsets.all(8.0),
+                itemCount: model.cashRecordList.length + 1,
+                itemBuilder: (context, index) {
+                  List<CashRecord> cashRecordList = model.cashRecordList;
+                  if (index == cashRecordList.length) {
+                    return const SizedBox(height: 80);
+                  }
+                  return Card(
+                    elevation: 5.0,
+                    child: ListTile(
+                      key: ValueKey(cashRecordList[index].id),
+                      leading: CircleAvatar(child: Text(cashRecordList[index].description[0])),
+                      title: Text(cashRecordList[index].description),
+                      subtitle: Text(
+                        '${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}',
+                      ),
+                      onTap: () =>
+                          context.push('/transaction/details', extra: cashRecordList[index]),
+                      // Navigator.push(
+                      //   context,
+                      //   MaterialPageRoute(builder: (context) => CashRecordFormPage(cashRecord: cashRecordList[index], enableEdit: false,)),
+                      // ),
+                      trailing: Text(
+                        "${getTypeSymbol(cashRecordList[index].type)}"
+                        "RM${Utils.getAmountInDecimalString(cashRecordList[index].amount)}",
+                      ),
+                      onLongPress: () {
+                        showModalBottomSheet(
+                          useSafeArea: true,
+                          context: context,
+                          builder: (context) {
+                            return Column(
+                              mainAxisSize: .min,
+                              children: [
+                                ListTile(
+                                  leading: Icon(Icons.edit),
+                                  title: Text('Edit'),
+                                  onTap: () async {
+                                    Navigator.pop(context);
+                                    final uri = Uri(
+                                      path: '/transaction/details',
+                                      queryParameters: {'editable': 'true'},
+                                    );
+                                    var result = await context.push(
+                                      uri.toString(),
+                                      extra: cashRecordList[index],
+                                    );
+                                    if (result == true) {
+                                      model.readCashRecordFromDb();
+                                    }
                                   },
-                                );
-                                var result = await context.push(
-                                  uri.toString(),
-                                  extra: cashRecordList[index],
-                                );
-                                if(result == true) {
-                                  model.readCashRecordFromDb();
-                                }
-                              },
-                            ),
-                            ListTile(
-                              leading: Icon(Icons.delete),
-                              title: Text('Delete'),
-                              onTap: () {
-                                Navigator.of(context).pop();
-                                showDialog(
-                                  context: context,
-                                  builder: (context) {
-                                    return AlertDialog(
-                                      title: Text('Delete record?'),
-                                      content: Text("This will permanently delete record.\nThis action cannot be undone"),
-                                      actions: [
-                                        ElevatedButton(
-                                          onPressed: () async  {
-                                            Navigator.of(context).pop();
-                                            await model.deleteCashRecordFromDb(cashRecordList[index].id!);
-                                            model.readCashRecordFromDb();
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(content: Text("delete successful")),
-                                            );
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.red,
+                                ),
+                                ListTile(
+                                  leading: Icon(Icons.delete),
+                                  title: Text('Delete'),
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    showDialog(
+                                      context: context,
+                                      builder: (context) {
+                                        return AlertDialog(
+                                          title: Text('Delete record?'),
+                                          content: Text(
+                                            "This will permanently delete record.\nThis action cannot be undone",
                                           ),
-                                          child: Text("Delete record"),
-                                        ),
-                                        ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: Text("Cancel")),
-                                      ],
+                                          actions: [
+                                            ElevatedButton(
+                                              onPressed: () async {
+                                                Navigator.of(context).pop();
+                                                await model.deleteCashRecordFromDb(
+                                                  cashRecordList[index].id!,
+                                                );
+                                                model.readCashRecordFromDb();
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(content: Text("delete successful")),
+                                                );
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.red,
+                                              ),
+                                              child: Text("Delete record"),
+                                            ),
+                                            ElevatedButton(
+                                              onPressed: () => Navigator.of(context).pop(),
+                                              child: Text("Cancel"),
+                                            ),
+                                          ],
+                                        );
+                                      },
                                     );
                                   },
-                                );
-                              },
-                            ),
-                          ],
+                                ),
+                              ],
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                ),
-              );
-            }
-        ),
+                    ),
+                  );
+                },
+              ),
       ),
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
         onPressed: () async {
-          final uri = Uri(
-            path: '/transaction/details',
-            queryParameters: {
-              'editable': 'true',
-            },
-          );
-          var result = await context.push(
-            uri.toString(),
-          );
+          final uri = Uri(path: '/transaction/details', queryParameters: {'editable': 'true'});
+          var result = await context.push(uri.toString());
           //var result = await context.push('/transaction/details');
           //var result = await Navigator.push(context, MaterialPageRoute(builder: (context) => CashRecordFormPage()));
-          if(result == true) {
+          if (result == true) {
             model.readCashRecordFromDb();
           }
         },
@@ -170,7 +210,7 @@ class _TransactionPageState extends State<TransactionPage> {
   //   await db.rawDelete("DELETE FROM $tbCashRecord WHERE id = ? ", [id]);
   // }
 
-  String getTypeSymbol(int type){
+  String getTypeSymbol(int type) {
     return type == 0 ? '-' : '+';
   }
 }

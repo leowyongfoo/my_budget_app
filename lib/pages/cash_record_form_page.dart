@@ -88,6 +88,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                       decoration: InputDecoration(
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
                         labelText: "Date",
+                        suffixIcon: Icon(Icons.calendar_month),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
@@ -118,6 +119,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                       decoration: InputDecoration(
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
                         labelText: "Time",
+                        suffixIcon: Icon(Icons.access_time),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
