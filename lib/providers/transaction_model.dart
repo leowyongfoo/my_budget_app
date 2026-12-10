@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/utils.dart';
 
@@ -31,7 +30,6 @@ class TransactionModel with ChangeNotifier {
 
   void updateDateTimeRange(DateTimeRange dateTimeRange){
     _dateTimeRange = dateTimeRange;
-    readCashRecordFromDb();
     notifyListeners();
   }
 
@@ -42,15 +40,16 @@ class TransactionModel with ChangeNotifier {
 
   Future<void> readCashRecordFromDb() async {
     _isLoading = true;
+    print('start date: ${_dateTimeRange.start}');
     try{
       final db = await LocalDatabase.instance.appDatabase();
       var data = await db.query(tbCashRecord,
-        where: 'date >= ? AND date <= ?',
+        where: 'date >= ? AND date < ?',
         whereArgs: [
-          Utils.DMYFormatter(_dateTimeRange.start),
-          Utils.DMYFormatter(_dateTimeRange.end),
+          Utils.YMDFormatter(_dateTimeRange.start),
+          Utils.YMDFormatter(_dateTimeRange.end.add(Duration(days: 1))),
         ],
-        orderBy: 'created_at DESC, date DESC, time DESC',
+        orderBy: 'date DESC, time DESC, created_at DESC',
       );
       _cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
     }catch(e){

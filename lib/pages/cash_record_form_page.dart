@@ -19,14 +19,14 @@ class CashRecordFormPage extends StatefulWidget {
 class _CashRecordFormPageState extends State<CashRecordFormPage> {
   String title = "Add cash record";
   int selectedType = 0;
+  DateTime currentDateTime = DateTime.now();
+
   final formKey = GlobalKey<FormState>();
   final amtController = TextEditingController();
   final descController = TextEditingController();
   final dateController = TextEditingController();
   final timeController = TextEditingController();
 
-  final currentDateTime = DateTime.now();
-  final DateFormat dateFormatter = DateFormat('dd/MM/yyyy');
   final DateFormat timeFormatter = DateFormat('h:mm a');
 
   final Map<int, String> cashRecordType = {0: 'Expenses', 1: 'Income'};
@@ -37,13 +37,14 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
     super.initState();
     if (widget.cashRecord != null) {
       title = "Cash record detail";
+      currentDateTime = DateTime.parse(widget.cashRecord!.date);
       amtController.text = Utils.getAmountInDecimalString(widget.cashRecord!.amount);
       descController.text = widget.cashRecord!.description;
-      dateController.text = widget.cashRecord!.date;
+      updateDateControllerText(DateTime.parse(widget.cashRecord!.date));
       timeController.text = Utils.convertTimeTo12Hour(widget.cashRecord!.time);
       selectedType = widget.cashRecord!.type;
     } else {
-      dateController.text = dateFormatter.format(currentDateTime);
+      updateDateControllerText(currentDateTime);
       timeController.text = timeFormatter.format(currentDateTime);
     }
   }
@@ -102,10 +103,12 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                           firstDate: DateTime(currentDateTime.year),
                           lastDate: currentDateTime,
                           initialDate: currentDateTime,
+                          currentDate: currentDateTime,
                         );
 
                         if (selectedDate != null) {
-                          dateController.text = dateFormatter.format(selectedDate);
+                          currentDateTime = selectedDate;
+                          updateDateControllerText(currentDateTime);
                         }
                       },
                     ),
@@ -167,7 +170,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                               id: widget.cashRecord?.id,
                               amount: Utils.getAmountInCents(amtController.value.text),
                               description: descController.value.text,
-                              date: dateController.value.text,
+                              date: Utils.YMDFormatter(currentDateTime),
                               time: Utils.convertTimeTo24Hour(timeController.value.text),
                               type: selectedType,
                               createdAt: widget.cashRecord != null
@@ -205,5 +208,9 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
         ),
       ),
     );
+  }
+
+  void updateDateControllerText(DateTime date){
+    dateController.text = Utils.DMYFormatter(date);
   }
 }

@@ -57,6 +57,7 @@ class _TransactionPageState extends State<TransactionPage> {
             if (selectedDateRange != null) {
               print('selectedDate: ${selectedDateRange.toString()}');
               model.updateDateTimeRange(selectedDateRange);
+              model.readCashRecordFromDb();
               dateRangeController.text =
                   "${Utils.DMYFormatter(model.dateTimeRange.start)} - "
                   "${Utils.DMYFormatter(model.dateTimeRange.end)}";
