@@ -5,7 +5,7 @@ import 'package:my_budget_app/shared_widget/loading_indicator.dart';
 import 'package:my_budget_app/utils.dart';
 import 'package:provider/provider.dart';
 
-import '../cash_record.dart';
+import '../models/cash_record.dart';
 import 'cash_record_form_page.dart';
 import '../local_database.dart';
 

@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:my_budget_app/cash_record.dart';
+import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
 import 'package:my_budget_app/shared_widget/amount_input.dart';
 
@@ -173,12 +173,12 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                               date: Utils.YMDFormatter(currentDateTime),
                               time: Utils.convertTimeTo24Hour(timeController.value.text),
                               type: selectedType,
-                              createdAt: widget.cashRecord != null
+                              createdAt: widget.cashRecord?.id != null
                                   ? widget.cashRecord!.createdAt
                                   : Utils.convertToDbTimestamp(DateTime.now()),
                             );
                             var db = await LocalDatabase.instance.appDatabase();
-                            if (widget.cashRecord != null) {
+                            if (widget.cashRecord?.id != null) {
                               db.rawUpdate(
                                 "UPDATE $tbCashRecord SET "
                                 "amount = ?, description = ?, date = ?, time = ?, type = ? "

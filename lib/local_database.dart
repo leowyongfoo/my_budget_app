@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
-import 'cash_record.dart';
+import 'models/cash_record.dart';
 
 class LocalDatabase {
 

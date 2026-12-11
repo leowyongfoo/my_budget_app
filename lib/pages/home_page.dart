@@ -1,10 +1,16 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:my_budget_app/cash_record.dart';
+import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
 import 'package:my_budget_app/pages/transaction_page.dart';
 import 'package:my_budget_app/providers/home_model.dart';
 import 'package:provider/provider.dart';
 
+import '../receipt_parser_service.dart';
 import '../utils.dart';
 import 'cash_record_form_page.dart';
 
@@ -59,6 +65,47 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ],
+        ),
+      ),
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () async {
+            final picker = ImagePicker();
+            final picked = await picker.pickImage(source: ImageSource.camera, imageQuality: 85);
+            if (picked == null) return;
+
+            // Show loading dialog while OCR + Gemini run
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => const Center(child: CircularProgressIndicator()),
+            );
+
+            try {
+              final parsed = await ReceiptParserService().scanAndParse(File(picked.path));
+              if (!context.mounted) return;
+              Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
+
+              print('parsed receipt: ${jsonEncode(parsed)}');
+              final cashRecord = CashRecord(
+                amount: Utils.getAmountInCents(parsed.amount),
+                description: parsed.merchant,
+                date: parsed.date,
+                time: parsed.time,
+                type: 0,
+              );
+              // Navigate via GoRouter with pre-filled data for user confirmation
+              context.push('/addCashRecord', extra: cashRecord);
+            } catch (e) {
+              if (!context.mounted) return;
+              Navigator.of(context, rootNavigator: true).pop();
+              print('error: $e');
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Could not read receipt: $e')),
+              );
+            }
+          },
+          child: Icon(Icons.image),
         ),
       ),
     );

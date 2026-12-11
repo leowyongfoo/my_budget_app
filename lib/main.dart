@@ -1,6 +1,8 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:my_budget_app/cash_record.dart';
+import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/pages/currency_page.dart';
 import 'package:my_budget_app/pages/home_page.dart';
 import 'package:my_budget_app/main_page_wrapper.dart';
@@ -11,10 +13,17 @@ import 'package:my_budget_app/providers/transaction_model.dart';
 import 'package:my_budget_app/pages/transaction_page.dart';
 import 'package:provider/provider.dart';
 
+import 'firebase_options.dart';
 import 'pages/cash_record_form_page.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: AndroidDebugProvider()
+  );
   runApp(
     MultiProvider(
       providers: [
@@ -77,6 +86,9 @@ final GoRouter _router = GoRouter(
         GoRoute(path: '/setting', builder: (context, state) => SettingPage()),
       ],
     ),
-    GoRoute(path: '/addCashRecord', builder: (context, state) => CashRecordFormPage()),
+    GoRoute(path: '/addCashRecord', builder: (context, state) {
+      final cashRecord = state.extra as CashRecord?;
+      return CashRecordFormPage(cashRecord: cashRecord);
+    }),
   ],
 );

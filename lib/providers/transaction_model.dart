@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/utils.dart';
 
-import '../cash_record.dart';
+import '../models/cash_record.dart';
 import '../local_database.dart';
 
 class TransactionModel with ChangeNotifier {

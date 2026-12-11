@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../cash_record.dart';
+import '../models/cash_record.dart';
 import '../local_database.dart';
 
 class HomeModel extends ChangeNotifier {
