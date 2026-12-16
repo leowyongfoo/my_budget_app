@@ -24,12 +24,13 @@ Future<void> main() async {
   await FirebaseAppCheck.instance.activate(
     providerAndroid: AndroidDebugProvider()
   );
+  await ThemeModel().loadThemeSettings();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (context) => HomeModel()),
         ChangeNotifierProvider(create: (context) => TransactionModel()),
-        ChangeNotifierProvider(create: (context) => ThemeModel()),
+        ChangeNotifierProvider<ThemeModel>.value(value: ThemeModel()),
       ],
       child: const MyApp(),
     )
