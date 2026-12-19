@@ -18,8 +18,8 @@ class _MainPageWrapperState extends State<MainPageWrapper> {
       body: widget.child,
       bottomNavigationBar: widget.hideBottomNavBar == true ? null : BottomNavigationBar(
         elevation: 8.0,
-        showUnselectedLabels: false,
-        type: BottomNavigationBarType.shifting,
+        showUnselectedLabels: true,
+        type: BottomNavigationBarType.fixed,
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.monetization_on), label: 'Transaction'),

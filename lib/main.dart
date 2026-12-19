@@ -87,7 +87,7 @@ final GoRouter _router = GoRouter(
         GoRoute(path: '/setting', builder: (context, state) => SettingPage()),
       ],
     ),
-    GoRoute(path: '/addCashRecord', builder: (context, state) {
+    GoRoute(path: '/addTransaction', builder: (context, state) {
       final cashRecord = state.extra as CashRecord?;
       return CashRecordFormPage(cashRecord: cashRecord);
     }),

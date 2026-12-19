@@ -8,6 +8,7 @@ import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
 import 'package:my_budget_app/pages/transaction_page.dart';
 import 'package:my_budget_app/providers/home_model.dart';
+import 'package:my_budget_app/shared_widget/app_card.dart';
 import 'package:provider/provider.dart';
 
 import '../receipt_parser_service.dart';
@@ -22,7 +23,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-
   List<CashRecord> cashRecordList = [];
 
   @override
@@ -41,72 +41,185 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final model = Provider.of<HomeModel>(context);
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        toolbarHeight: MediaQuery.of(context).size.height / 6,
-        title: Row(
-          mainAxisAlignment: .center,
-          children: [
-            Expanded(
-              child: Card(
-                child: ListTile(
-                  title: Text('Income', style: TextStyle(fontSize: 12.0),),
-                  subtitle:  Text('RM${Utils.getAmountInDecimalString(model.totalIncome)}'),
+    return SafeArea(
+      bottom: false,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Row(
+            children: [
+              Text('Home'),
+              Spacer(),
+              ActionChip(label: Text('Dec 2026'), padding: EdgeInsets.zero, shape: StadiumBorder()),
+              IconButton(
+                onPressed: () {},
+                icon: Badge.count(
+                  count: 100,
+                  maxCount: 99,
+                  child: Icon(Icons.notifications),
                 ),
               ),
+            ],
+          ),
+        ),
+        body: Column(
+          crossAxisAlignment: .start,
+          children: [
+            AppCardWidget(
+              child: Column(
+                children: [
+                  Text('Total cash flow'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppCardWidget(
+                          child: ListTile(
+                            title: Text('Expenses', style: TextStyle(fontSize: 12.0)),
+                            subtitle: Text(
+                              'RM${Utils.getAmountInDecimalString(model.totalExpenses)}',
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: AppCardWidget(
+                          child: ListTile(
+                            title: Text('Income', style: TextStyle(fontSize: 12.0)),
+                            subtitle: Text('RM${Utils.getAmountInDecimalString(model.totalIncome)}'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            Expanded(
-              child: Card(
-                child: ListTile(
-                  title: Text('Expenses', style: TextStyle(fontSize: 12.0),),
-                  subtitle:  Text('RM${Utils.getAmountInDecimalString(model.totalExpenses)}'),
-                ),
+            Text('Quick action'),
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        SizedBox.expand(
+                          child: AppCardWidget(
+                            child: InkWell(
+                              onTap: () async {
+                                final picker = ImagePicker();
+                                final picked = await picker.pickImage(
+                                  source: ImageSource.camera,
+                                  imageQuality: 85,
+                                );
+                                if (picked == null) return;
+      
+                                // Show loading dialog while OCR + Gemini run
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (_) => const Center(child: CircularProgressIndicator()),
+                                );
+      
+                                try {
+                                  final parsed = await ReceiptParserService().scanAndParse(
+                                    File(picked.path),
+                                  );
+                                  if (!context.mounted) return;
+                                  Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
+      
+                                  print('parsed receipt: ${jsonEncode(parsed)}');
+                                  final cashRecord = CashRecord(
+                                    amount: Utils.getAmountInCents(parsed.amount),
+                                    description: parsed.merchant,
+                                    date: parsed.date,
+                                    time: parsed.time,
+                                    type: 0,
+                                  );
+                                  // Navigate via GoRouter with pre-filled data for user confirmation
+                                  context.push('/addTransaction', extra: cashRecord);
+                                } catch (e) {
+                                  if (!context.mounted) return;
+                                  Navigator.of(context, rootNavigator: true).pop();
+                                  print('error: $e');
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(SnackBar(content: Text('Could not read receipt: $e')));
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Column(children: [Icon(Icons.camera_alt), Text('Scan receipt')]),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(right: 1.0, child: Badge(label: Text('AI scan'))),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 1,
+                    child: AppCardWidget(
+                      child: InkWell(
+                        onTap: () async {
+                          await context.push('/addTransaction');
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Column(children: [Icon(Icons.add_circle), Text('Add')]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-      ),
-      body: Center(
-        child: ElevatedButton(
-          onPressed: () async {
-            final picker = ImagePicker();
-            final picked = await picker.pickImage(source: ImageSource.camera, imageQuality: 85);
-            if (picked == null) return;
-
-            // Show loading dialog while OCR + Gemini run
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (_) => const Center(child: CircularProgressIndicator()),
-            );
-
-            try {
-              final parsed = await ReceiptParserService().scanAndParse(File(picked.path));
-              if (!context.mounted) return;
-              Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
-
-              print('parsed receipt: ${jsonEncode(parsed)}');
-              final cashRecord = CashRecord(
-                amount: Utils.getAmountInCents(parsed.amount),
-                description: parsed.merchant,
-                date: parsed.date,
-                time: parsed.time,
-                type: 0,
-              );
-              // Navigate via GoRouter with pre-filled data for user confirmation
-              context.push('/addCashRecord', extra: cashRecord);
-            } catch (e) {
-              if (!context.mounted) return;
-              Navigator.of(context, rootNavigator: true).pop();
-              print('error: $e');
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Could not read receipt: $e')),
-              );
-            }
-          },
-          child: Icon(Icons.image),
-        ),
+        // Center(
+        //   child: ElevatedButton(
+        //     onPressed: () async {
+        //       final picker = ImagePicker();
+        //       final picked = await picker.pickImage(
+        //         source: ImageSource.camera,
+        //         imageQuality: 85,
+        //       );
+        //       if (picked == null) return;
+        //
+        //       // Show loading dialog while OCR + Gemini run
+        //       showDialog(
+        //         context: context,
+        //         barrierDismissible: false,
+        //         builder: (_) => const Center(child: CircularProgressIndicator()),
+        //       );
+        //
+        //       try {
+        //         final parsed = await ReceiptParserService().scanAndParse(File(picked.path));
+        //         if (!context.mounted) return;
+        //         Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
+        //
+        //         print('parsed receipt: ${jsonEncode(parsed)}');
+        //         final cashRecord = CashRecord(
+        //           amount: Utils.getAmountInCents(parsed.amount),
+        //           description: parsed.merchant,
+        //           date: parsed.date,
+        //           time: parsed.time,
+        //           type: 0,
+        //         );
+        //         // Navigate via GoRouter with pre-filled data for user confirmation
+        //         context.push('/addCashRecord', extra: cashRecord);
+        //       } catch (e) {
+        //         if (!context.mounted) return;
+        //         Navigator.of(context, rootNavigator: true).pop();
+        //         print('error: $e');
+        //         ScaffoldMessenger.of(context).showSnackBar(
+        //           SnackBar(content: Text('Could not read receipt: $e')),
+        //         );
+        //       }
+        //     },
+        //     child: Icon(Icons.image),
+        //   ),
+        // ),
       ),
     );
   }
@@ -121,8 +234,7 @@ class _HomePageState extends State<HomePage> {
   //   });
   // }
 
-
-  String getTypeSymbol(int type){
+  String getTypeSymbol(int type) {
     return type == 0 ? '-' : '+';
   }
 }
