@@ -9,23 +9,23 @@ class TransactionModel with ChangeNotifier {
   final monthDuration = Duration(days: 31);
   final currentDateTime = DateTime.now();
   List<CashRecord> _cashRecordList = [];
-  bool _isLoading = false;
+  bool _isLoading = true;
   late DateTimeRange _dateTimeRange;
 
 
   TransactionModel() {
-    _dateTimeRange = DateTimeRange(start: currentDateTime.subtract(monthDuration), end: currentDateTime);
+    _dateTimeRange = DateTimeRange(start: DateTime(currentDateTime.year, currentDateTime.month), end: currentDateTime);
   }
 
   List<CashRecord> get cashRecordList => _cashRecordList;
   bool get isLoading => _isLoading;
   DateTimeRange get dateTimeRange => _dateTimeRange;
 
-  void resetDateRange({bool notify = true}){
-    _dateTimeRange = DateTimeRange(start: currentDateTime.subtract(monthDuration), end: currentDateTime);
-    if(notify){
-      notifyListeners();
-    }
+  void initializeData(){
+    _dateTimeRange = DateTimeRange(start: DateTime(currentDateTime.year, currentDateTime.month), end: currentDateTime);
+    _isLoading = true;
+    _cashRecordList.clear();
+    notifyListeners();
   }
 
   void updateDateTimeRange(DateTimeRange dateTimeRange){
@@ -38,13 +38,17 @@ class TransactionModel with ChangeNotifier {
     await db.rawDelete("DELETE FROM $tbCashRecord WHERE id = ? ", [id]);
   }
 
-  Future<void> readCashRecordFromDb() async {
-    _isLoading = true;
+  Future<void> readCashRecordFromDb({int? type, bool isInitialLoad = false}) async {
+    if(!isInitialLoad) {
+      _isLoading = true;
+      notifyListeners();
+    }
     print('start date: ${_dateTimeRange.start}');
     try{
+      String filterType = type != null ? 'AND type = $type' : '';
       final db = await LocalDatabase.instance.appDatabase();
       var data = await db.query(tbCashRecord,
-        where: 'date >= ? AND date < ?',
+        where: 'date >= ? AND date < ? $filterType',
         whereArgs: [
           Utils.YMDFormatter(_dateTimeRange.start),
           Utils.YMDFormatter(_dateTimeRange.end.add(Duration(days: 1))),
@@ -54,9 +58,10 @@ class TransactionModel with ChangeNotifier {
       _cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
     }catch(e){
      print('error: $e');
+    } finally {
+      await Future.delayed(Duration(seconds: 1));
+      _isLoading = false;
+      notifyListeners();
     }
-    await Future.delayed(Duration(seconds: 1));
-    _isLoading = false;
-    notifyListeners();
   }
 }

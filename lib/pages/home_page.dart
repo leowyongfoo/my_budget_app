@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
@@ -25,6 +27,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   List<CashRecord> cashRecordList = [];
 
+  final smallTextStyle = TextStyle(fontSize: 12.0);
+
   @override
   void initState() {
     // TODO: implement initState
@@ -41,58 +45,31 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final model = Provider.of<HomeModel>(context);
-    return SafeArea(
-      bottom: false,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              Text('Home'),
-              Spacer(),
-              ActionChip(label: Text('Dec 2026'), padding: EdgeInsets.zero, shape: StadiumBorder()),
-              IconButton(
-                onPressed: () {},
-                icon: Badge.count(
-                  count: 100,
-                  maxCount: 99,
-                  child: Icon(Icons.notifications),
-                ),
-              ),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Text('Home'),
+            Spacer(),
+            ActionChip(
+              label: Text(DateFormat('MMM yyyy').format(DateTime.now())),
+              padding: EdgeInsets.zero,
+              shape: StadiumBorder(),
+            ),
+            IconButton(
+              onPressed: () {},
+              icon: Badge.count(count: 100, maxCount: 99, child: Icon(Icons.notifications)),
+            ),
+          ],
         ),
-        body: Column(
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
           crossAxisAlignment: .start,
           children: [
-            AppCardWidget(
-              child: Column(
-                children: [
-                  Text('Total cash flow'),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppCardWidget(
-                          child: ListTile(
-                            title: Text('Expenses', style: TextStyle(fontSize: 12.0)),
-                            subtitle: Text(
-                              'RM${Utils.getAmountInDecimalString(model.totalExpenses)}',
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: AppCardWidget(
-                          child: ListTile(
-                            title: Text('Income', style: TextStyle(fontSize: 12.0)),
-                            subtitle: Text('RM${Utils.getAmountInDecimalString(model.totalIncome)}'),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            buildAppCardWidget(model),
+            SizedBox(height: 8.0,),
             Text('Quick action'),
             IntrinsicHeight(
               child: Row(
@@ -112,21 +89,24 @@ class _HomePageState extends State<HomePage> {
                                   imageQuality: 85,
                                 );
                                 if (picked == null) return;
-      
+
                                 // Show loading dialog while OCR + Gemini run
                                 showDialog(
                                   context: context,
                                   barrierDismissible: false,
                                   builder: (_) => const Center(child: CircularProgressIndicator()),
                                 );
-      
+
                                 try {
                                   final parsed = await ReceiptParserService().scanAndParse(
                                     File(picked.path),
                                   );
                                   if (!context.mounted) return;
-                                  Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
-      
+                                  Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).pop(); // Dismiss loader
+
                                   print('parsed receipt: ${jsonEncode(parsed)}');
                                   final cashRecord = CashRecord(
                                     amount: Utils.getAmountInCents(parsed.amount),
@@ -141,14 +121,16 @@ class _HomePageState extends State<HomePage> {
                                   if (!context.mounted) return;
                                   Navigator.of(context, rootNavigator: true).pop();
                                   print('error: $e');
-                                  ScaffoldMessenger.of(
-                                    context,
-                                  ).showSnackBar(SnackBar(content: Text('Could not read receipt: $e')));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Could not read receipt: $e')),
+                                  );
                                 }
                               },
                               child: Container(
                                 padding: const EdgeInsets.all(8.0),
-                                child: Column(children: [Icon(Icons.camera_alt), Text('Scan receipt')]),
+                                child: Column(
+                                  children: [Icon(Icons.camera_alt), Text('Scan receipt')],
+                                ),
                               ),
                             ),
                           ),
@@ -176,50 +158,108 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        // Center(
-        //   child: ElevatedButton(
-        //     onPressed: () async {
-        //       final picker = ImagePicker();
-        //       final picked = await picker.pickImage(
-        //         source: ImageSource.camera,
-        //         imageQuality: 85,
-        //       );
-        //       if (picked == null) return;
-        //
-        //       // Show loading dialog while OCR + Gemini run
-        //       showDialog(
-        //         context: context,
-        //         barrierDismissible: false,
-        //         builder: (_) => const Center(child: CircularProgressIndicator()),
-        //       );
-        //
-        //       try {
-        //         final parsed = await ReceiptParserService().scanAndParse(File(picked.path));
-        //         if (!context.mounted) return;
-        //         Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
-        //
-        //         print('parsed receipt: ${jsonEncode(parsed)}');
-        //         final cashRecord = CashRecord(
-        //           amount: Utils.getAmountInCents(parsed.amount),
-        //           description: parsed.merchant,
-        //           date: parsed.date,
-        //           time: parsed.time,
-        //           type: 0,
-        //         );
-        //         // Navigate via GoRouter with pre-filled data for user confirmation
-        //         context.push('/addCashRecord', extra: cashRecord);
-        //       } catch (e) {
-        //         if (!context.mounted) return;
-        //         Navigator.of(context, rootNavigator: true).pop();
-        //         print('error: $e');
-        //         ScaffoldMessenger.of(context).showSnackBar(
-        //           SnackBar(content: Text('Could not read receipt: $e')),
-        //         );
-        //       }
-        //     },
-        //     child: Icon(Icons.image),
-        //   ),
-        // ),
+      ),
+      // Center(
+      //   child: ElevatedButton(
+      //     onPressed: () async {
+      //       final picker = ImagePicker();
+      //       final picked = await picker.pickImage(
+      //         source: ImageSource.camera,
+      //         imageQuality: 85,
+      //       );
+      //       if (picked == null) return;
+      //
+      //       // Show loading dialog while OCR + Gemini run
+      //       showDialog(
+      //         context: context,
+      //         barrierDismissible: false,
+      //         builder: (_) => const Center(child: CircularProgressIndicator()),
+      //       );
+      //
+      //       try {
+      //         final parsed = await ReceiptParserService().scanAndParse(File(picked.path));
+      //         if (!context.mounted) return;
+      //         Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
+      //
+      //         print('parsed receipt: ${jsonEncode(parsed)}');
+      //         final cashRecord = CashRecord(
+      //           amount: Utils.getAmountInCents(parsed.amount),
+      //           description: parsed.merchant,
+      //           date: parsed.date,
+      //           time: parsed.time,
+      //           type: 0,
+      //         );
+      //         // Navigate via GoRouter with pre-filled data for user confirmation
+      //         context.push('/addCashRecord', extra: cashRecord);
+      //       } catch (e) {
+      //         if (!context.mounted) return;
+      //         Navigator.of(context, rootNavigator: true).pop();
+      //         print('error: $e');
+      //         ScaffoldMessenger.of(context).showSnackBar(
+      //           SnackBar(content: Text('Could not read receipt: $e')),
+      //         );
+      //       }
+      //     },
+      //     child: Icon(Icons.image),
+      //   ),
+      // ),
+    );
+  }
+
+  AppCardWidget buildAppCardWidget(HomeModel model) {
+    return AppCardWidget(
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Text('Monthly budget: RM 500', style: smallTextStyle),
+                Spacer(),
+                Text(
+                  'RM${Utils.getAmountInDecimalString(model.totalExpenses)} '
+                  'spent (${(model.expensesProgress).toInt()}%)',
+                  style: smallTextStyle,
+                ),
+              ],
+            ),
+            LinearProgressIndicator(
+              minHeight: 8.0,
+              borderRadius: BorderRadius.circular(8.0),
+              value: model.expensesProgress / 100,
+            ),
+            SizedBox(height: 8.0),
+            Row(
+              children: [
+                Expanded(
+                  child: AppCardWidget(
+                    child: ListTile(
+                      dense: true,
+                      title: Text('Income', style: TextStyle(fontSize: 12.0)),
+                      subtitle: Text('RM${Utils.getAmountInDecimalString(model.totalIncome)}'),
+                      trailing: Icon(Icons.trending_up, color: Colors.greenAccent),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: AppCardWidget(
+                    child: ListTile(
+                      dense: true,
+                      title: Text('Expenses', style: smallTextStyle, maxLines: 1),
+                      subtitle: Text(
+                        'RM${Utils.getAmountInDecimalString(model.totalExpenses)}',
+                        //'RM99999999999999999999.00',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Icon(Icons.trending_down, color: Colors.redAccent),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

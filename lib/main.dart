@@ -29,7 +29,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (context) => HomeModel()),
-        ChangeNotifierProvider(create: (context) => TransactionModel()),
+        //ChangeNotifierProvider(create: (context) => TransactionModel()),
         ChangeNotifierProvider<ThemeModel>.value(value: ThemeModel()),
       ],
       child: const MyApp(),
@@ -68,7 +68,10 @@ final GoRouter _router = GoRouter(
         GoRoute(path: '/', builder: (context, state) => HomePage()),
         GoRoute(
           path: '/transaction',
-          builder: (context, state) => TransactionPage(),
+          builder: (context, state) => ChangeNotifierProvider(
+            create: (context) => TransactionModel(),
+            child: TransactionPage(),
+          ),
           routes: [
             GoRoute(
               path: 'details',

@@ -23,12 +23,14 @@ class _TransactionPageState extends State<TransactionPage> {
   void initState() {
     // TODO: implement initState
     super.initState();
-    final model = Provider.of<TransactionModel>(context, listen: false);
-    model.resetDateRange(notify: false);
-    model.readCashRecordFromDb();
+
+    final model = context.read<TransactionModel>();
     dateRangeController.text =
-        "${Utils.DMYFormatter(model.dateTimeRange.start)} - "
+    "${Utils.DMYFormatter(model.dateTimeRange.start)} - "
         "${Utils.DMYFormatter(model.dateTimeRange.end)}";
+    model.readCashRecordFromDb(isInitialLoad: true);
+    //final model = Provider.of<TransactionModel>(context, listen: false);
+
   }
 
   @override
@@ -64,6 +66,40 @@ class _TransactionPageState extends State<TransactionPage> {
             }
           },
         ),
+        actions: [
+          IconButton(
+            onPressed: (){
+              showModalBottomSheet(
+                useSafeArea: true,
+                context: context,
+                builder: (context) {
+                  return Column(
+                    mainAxisSize: .min,
+                    children: [
+                      ListTile(
+                        leading: Icon(Icons.edit),
+                        title: Text('Expenses'),
+                        onTap: () async {
+                          Navigator.pop(context);
+                          model.readCashRecordFromDb(type: 0);
+                        },
+                      ),
+                      ListTile(
+                        leading: Icon(Icons.delete),
+                        title: Text('Income'),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          model.readCashRecordFromDb(type: 1);
+                        },
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+            icon: Icon(Icons.filter_alt),
+          )
+        ],
         bottom: model.isLoading
             ? PreferredSize(
                 preferredSize: Size.fromHeight(4.0),
@@ -184,10 +220,11 @@ class _TransactionPageState extends State<TransactionPage> {
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
         onPressed: () async {
-          final uri = Uri(path: '/transaction/details', queryParameters: {'editable': 'true'});
-          var result = await context.push(uri.toString());
+          // final uri = Uri(path: '/transaction/details', queryParameters: {'editable': 'true'});
+          // var result = await context.push(uri.toString());
           //var result = await context.push('/transaction/details');
           //var result = await Navigator.push(context, MaterialPageRoute(builder: (context) => CashRecordFormPage()));
+          var result = await context.push('/addTransaction');
           if (result == true) {
             model.readCashRecordFromDb();
           }
