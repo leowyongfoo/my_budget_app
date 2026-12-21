@@ -23,7 +23,6 @@ class _TransactionPageState extends State<TransactionPage> {
   void initState() {
     // TODO: implement initState
     super.initState();
-
     final model = context.read<TransactionModel>();
     dateRangeController.text =
     "${Utils.DMYFormatter(model.dateTimeRange.start)} - "
@@ -38,8 +37,8 @@ class _TransactionPageState extends State<TransactionPage> {
     final model = Provider.of<TransactionModel>(context);
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        toolbarHeight: MediaQuery.of(context).size.height / 6,
+        //backgroundColor: Theme.of(context).colorScheme.primaryFixed,
+        //toolbarHeight: MediaQuery.of(context).size.height / 6,
         title: TextFormField(
           readOnly: true,
           controller: dateRangeController,
@@ -69,8 +68,7 @@ class _TransactionPageState extends State<TransactionPage> {
         actions: [
           IconButton(
             onPressed: (){
-              showModalBottomSheet(
-                useSafeArea: true,
+              displayModalBottom(
                 context: context,
                 builder: (context) {
                   return Column(
@@ -142,8 +140,7 @@ class _TransactionPageState extends State<TransactionPage> {
                         "RM${Utils.getAmountInDecimalString(cashRecordList[index].amount)}",
                       ),
                       onLongPress: () {
-                        showModalBottomSheet(
-                          useSafeArea: true,
+                        displayModalBottom(
                           context: context,
                           builder: (context) {
                             return Column(
@@ -230,6 +227,15 @@ class _TransactionPageState extends State<TransactionPage> {
           }
         },
       ),
+    );
+  }
+
+  void displayModalBottom({required BuildContext context, required WidgetBuilder builder}) {
+    showModalBottomSheet(
+      useSafeArea: true,
+      shape: LinearBorder(),
+      context: context,
+      builder: builder
     );
   }
 

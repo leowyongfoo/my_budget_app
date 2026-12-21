@@ -46,116 +46,21 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final model = Provider.of<HomeModel>(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Text('Home'),
-            Spacer(),
-            ActionChip(
-              label: Text(DateFormat('MMM yyyy').format(DateTime.now())),
-              padding: EdgeInsets.zero,
-              shape: StadiumBorder(),
-            ),
-            IconButton(
-              onPressed: () {},
-              icon: Badge.count(count: 100, maxCount: 99, child: Icon(Icons.notifications)),
-            ),
-          ],
-        ),
-      ),
+      appBar: buildAppBar(),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: .start,
+        child: ListView(
           children: [
-            buildAppCardWidget(model),
-            SizedBox(height: 8.0,),
+            buildHeaderSummary(model),
+            SizedBox(height: 10.0),
             Text('Quick action'),
-            IntrinsicHeight(
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 1,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        SizedBox.expand(
-                          child: AppCardWidget(
-                            child: InkWell(
-                              onTap: () async {
-                                final picker = ImagePicker();
-                                final picked = await picker.pickImage(
-                                  source: ImageSource.camera,
-                                  imageQuality: 85,
-                                );
-                                if (picked == null) return;
-
-                                // Show loading dialog while OCR + Gemini run
-                                showDialog(
-                                  context: context,
-                                  barrierDismissible: false,
-                                  builder: (_) => const Center(child: CircularProgressIndicator()),
-                                );
-
-                                try {
-                                  final parsed = await ReceiptParserService().scanAndParse(
-                                    File(picked.path),
-                                  );
-                                  if (!context.mounted) return;
-                                  Navigator.of(
-                                    context,
-                                    rootNavigator: true,
-                                  ).pop(); // Dismiss loader
-
-                                  print('parsed receipt: ${jsonEncode(parsed)}');
-                                  final cashRecord = CashRecord(
-                                    amount: Utils.getAmountInCents(parsed.amount),
-                                    description: parsed.merchant,
-                                    date: parsed.date,
-                                    time: parsed.time,
-                                    type: 0,
-                                  );
-                                  // Navigate via GoRouter with pre-filled data for user confirmation
-                                  context.push('/addTransaction', extra: cashRecord);
-                                } catch (e) {
-                                  if (!context.mounted) return;
-                                  Navigator.of(context, rootNavigator: true).pop();
-                                  print('error: $e');
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Could not read receipt: $e')),
-                                  );
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Column(
-                                  children: [Icon(Icons.camera_alt), Text('Scan receipt')],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(right: 1.0, child: Badge(label: Text('AI scan'))),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: AppCardWidget(
-                      child: InkWell(
-                        onTap: () async {
-                          await context.push('/addTransaction');
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Column(children: [Icon(Icons.add_circle), Text('Add')]),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            buildQuickAction(context),
+            SizedBox(height: 10.0),
+            Text('Analytic'),
+            buildWeeklyChart(),
+            SizedBox(height: 10.0),
+            Text('Recent transaction'),
+            buildRecentTrx(model),
           ],
         ),
       ),
@@ -206,7 +111,181 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  AppCardWidget buildAppCardWidget(HomeModel model) {
+  AppCardWidget buildWeeklyChart() {
+    return AppCardWidget(
+      child: Container(
+        height: 150,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 25.0),
+          child: LineChart(
+            LineChartData(
+              gridData: FlGridData(show: false),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    //reservedSize: 0.5,
+                    interval: 1,
+                    getTitlesWidget: bottomTitleWidgets,
+                  ),
+                ),
+              ),
+              minX: 0,
+              maxX: 6,
+              minY: 0,
+              maxY: 10,
+              lineBarsData: [
+                LineChartBarData(
+                  spots: const [
+                    FlSpot(0, 3),
+                    FlSpot(1, 2),
+                    FlSpot(2, 5),
+                    FlSpot(3, 0),
+                    FlSpot(4, 0),
+                    FlSpot(5, 0),
+                    FlSpot(6, 0),
+                  ],
+                  isCurved: false,
+                  dotData: const FlDotData(show: true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget bottomTitleWidgets(double value, TitleMeta meta) {
+    const style = TextStyle(fontWeight: FontWeight.bold, fontSize: 10.0);
+    String text = switch (value.toInt()) {
+      0 => 'Mon',
+      1 => 'Tue',
+      2 => 'Wed',
+      3 => 'Thu',
+      4 => 'Fri',
+      5 => 'Sat',
+      6 => 'Sun',
+      _ => '',
+    };
+    return SideTitleWidget(
+      meta: meta,
+      child: Text(text, style: style),
+    );
+  }
+
+  IntrinsicHeight buildQuickAction(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        children: [
+          Expanded(
+            flex: 1,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                SizedBox.expand(
+                  child: AppCardWidget(
+                    child: InkWell(
+                      onTap: () async {
+                        final picker = ImagePicker();
+                        final picked = await picker.pickImage(
+                          source: ImageSource.camera,
+                          imageQuality: 85,
+                        );
+                        if (picked == null) return;
+
+                        // Show loading dialog while OCR + Gemini run
+                        showDialog(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (_) => const Center(child: CircularProgressIndicator()),
+                        );
+
+                        try {
+                          final parsed = await ReceiptParserService().scanAndParse(
+                            File(picked.path),
+                          );
+                          if (!context.mounted) return;
+                          Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
+
+                          print('parsed receipt: ${jsonEncode(parsed)}');
+                          final cashRecord = CashRecord(
+                            amount: Utils.getAmountInCents(parsed.amount),
+                            description: parsed.merchant,
+                            date: parsed.date,
+                            time: parsed.time,
+                            type: 0,
+                          );
+                          // Navigate via GoRouter with pre-filled data for user confirmation
+                          context.push('/addTransaction', extra: cashRecord);
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          Navigator.of(context, rootNavigator: true).pop();
+                          print('error: $e');
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text('Could not read receipt: $e')));
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Column(children: [Icon(Icons.camera_alt), Text('Scan receipt')]),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(right: 1.0, child: Badge(label: Text('AI scan'))),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: AppCardWidget(
+              child: InkWell(
+                onTap: () async {
+                  await context.push('/addTransaction');
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(children: [Icon(Icons.add_circle), Text('Add')]),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AppCardWidget buildRecentTrx(HomeModel model) {
+    return AppCardWidget(
+      child: ListView.builder(
+        physics: NeverScrollableScrollPhysics(),
+        padding: EdgeInsetsGeometry.all(5.0),
+        shrinkWrap: true,
+        itemCount: model.recentTrx.length,
+        itemBuilder: (context, index) {
+          final trx = model.recentTrx;
+          return ListTile(
+            dense: true,
+            title: Text(trx[index].description, style: TextStyle(fontSize: 14)),
+            subtitle: Text('${trx[index].date}, ${Utils.convertTimeTo12Hour(trx[index].time)}'),
+            trailing: Text(
+              "${getTypeSymbol(trx[index].type)}"
+              "RM${Utils.getAmountInDecimalString(trx[index].amount)}",
+              style: TextStyle(color: trx[index].type == 0 ? Colors.red : Colors.green),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  AppCardWidget buildHeaderSummary(HomeModel model) {
     return AppCardWidget(
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -223,6 +302,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
+            SizedBox(height: 8.0),
             LinearProgressIndicator(
               minHeight: 8.0,
               borderRadius: BorderRadius.circular(8.0),
@@ -261,6 +341,24 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
+    );
+  }
+
+  AppBar buildAppBar() {
+    return AppBar(
+      title: Text('Home'),
+      actions: [
+        ActionChip(
+          label: Text(DateFormat('MMM yyyy').format(DateTime.now())),
+          padding: EdgeInsets.zero,
+          shape: StadiumBorder(),
+          backgroundColor: Theme.of(context).primaryColor,
+        ),
+        IconButton(
+          onPressed: () {},
+          icon: Badge(child: Icon(Icons.notifications)),
+        ),
+      ],
     );
   }
 
