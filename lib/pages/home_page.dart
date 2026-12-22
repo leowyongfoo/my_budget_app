@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
+import 'package:my_budget_app/models/daily_amount.dart';
 import 'package:my_budget_app/pages/transaction_page.dart';
 import 'package:my_budget_app/providers/home_model.dart';
 import 'package:my_budget_app/shared_widget/app_card.dart';
@@ -32,7 +33,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     // TODO: implement initState
-    Provider.of<HomeModel>(context, listen: false).readCashRecordFromDb();
+    Provider.of<HomeModel>(context, listen: false).loadHomeData();
     super.initState();
   }
 
@@ -48,7 +49,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: buildAppBar(),
       body: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(12.0),
         child: ListView(
           children: [
             buildHeaderSummary(model),
@@ -56,8 +57,8 @@ class _HomePageState extends State<HomePage> {
             Text('Quick action'),
             buildQuickAction(context),
             SizedBox(height: 10.0),
-            Text('Analytic'),
-            buildWeeklyChart(),
+            Text('Daily expenses'),
+            buildWeeklyChart(model),
             SizedBox(height: 10.0),
             Text('Recent transaction'),
             buildRecentTrx(model),
@@ -111,7 +112,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  AppCardWidget buildWeeklyChart() {
+  AppCardWidget buildWeeklyChart(HomeModel model) {
     return AppCardWidget(
       child: Container(
         height: 150,
@@ -137,18 +138,10 @@ class _HomePageState extends State<HomePage> {
               minX: 0,
               maxX: 6,
               minY: 0,
-              maxY: 10,
+              maxY: generateMaxY(model.dailyAmount),
               lineBarsData: [
                 LineChartBarData(
-                  spots: const [
-                    FlSpot(0, 3),
-                    FlSpot(1, 2),
-                    FlSpot(2, 5),
-                    FlSpot(3, 0),
-                    FlSpot(4, 0),
-                    FlSpot(5, 0),
-                    FlSpot(6, 0),
-                  ],
+                  spots: generateChartData(model.dailyAmount),
                   isCurved: false,
                   dotData: const FlDotData(show: true),
                 ),
@@ -158,6 +151,21 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  double generateMaxY(List<DailyAmount> dailyAmount){
+    List<int> amountList = dailyAmount.map((e) => e.amount).toList();
+    int max = amountList.fold(0, (a, b) => a > b ? a : b);
+    return max / 100;
+  }
+
+  List<FlSpot> generateChartData(List<DailyAmount> dailyAmount){
+    print('${dailyAmount.map((e) => 'day=${e.day}, amount=${e.amount}').toList()}');
+    final data = dailyAmount
+        .map((e) => FlSpot(e.day.toDouble(), e.amount / 100)
+    ).toList();
+    print('chat data: ${data.toString()}');
+    return data;
   }
 
   Widget bottomTitleWidgets(double value, TitleMeta meta) {
@@ -218,6 +226,7 @@ class _HomePageState extends State<HomePage> {
                             description: parsed.merchant,
                             date: parsed.date,
                             time: parsed.time,
+                            day: int.parse(parsed.day),
                             type: 0,
                           );
                           // Navigate via GoRouter with pre-filled data for user confirmation
@@ -238,7 +247,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                Positioned(right: 1.0, child: Badge(label: Text('AI scan'))),
+                Positioned(right: 1.0, child: Badge(label: Text('AI'))),
               ],
             ),
           ),
@@ -263,24 +272,31 @@ class _HomePageState extends State<HomePage> {
 
   AppCardWidget buildRecentTrx(HomeModel model) {
     return AppCardWidget(
-      child: ListView.builder(
-        physics: NeverScrollableScrollPhysics(),
-        padding: EdgeInsetsGeometry.all(5.0),
-        shrinkWrap: true,
-        itemCount: model.recentTrx.length,
-        itemBuilder: (context, index) {
-          final trx = model.recentTrx;
-          return ListTile(
-            dense: true,
-            title: Text(trx[index].description, style: TextStyle(fontSize: 14)),
-            subtitle: Text('${trx[index].date}, ${Utils.convertTimeTo12Hour(trx[index].time)}'),
-            trailing: Text(
-              "${getTypeSymbol(trx[index].type)}"
-              "RM${Utils.getAmountInDecimalString(trx[index].amount)}",
-              style: TextStyle(color: trx[index].type == 0 ? Colors.red : Colors.green),
-            ),
-          );
-        },
+      child: Container(
+        constraints: BoxConstraints(minHeight: 250),
+        child: model.recentTrx.isEmpty
+            ? Center(child: Text('No record'))
+            : ListView.builder(
+                physics: NeverScrollableScrollPhysics(),
+                padding: EdgeInsetsGeometry.all(5.0),
+                shrinkWrap: true,
+                itemCount: model.recentTrx.length,
+                itemBuilder: (context, index) {
+                  final trx = model.recentTrx;
+                  return ListTile(
+                    dense: true,
+                    title: Text(trx[index].description, style: TextStyle(fontSize: 14)),
+                    subtitle: Text(
+                      '${trx[index].date}, ${Utils.convertTimeTo12Hour(trx[index].time)}',
+                    ),
+                    trailing: Text(
+                      "${getTypeSymbol(trx[index].type)}"
+                      "RM${Utils.getAmountInDecimalString(trx[index].amount)}",
+                      style: TextStyle(color: trx[index].type == 0 ? Colors.red : Colors.green),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }
@@ -316,7 +332,7 @@ class _HomePageState extends State<HomePage> {
                     child: ListTile(
                       dense: true,
                       title: Text('Income', style: TextStyle(fontSize: 12.0)),
-                      subtitle: Text('RM${Utils.getAmountInDecimalString(model.totalIncome)}'),
+                      subtitle: Text('RM ${Utils.getAmountInDecimalString(model.totalIncome)}'),
                       trailing: Icon(Icons.trending_up, color: Colors.greenAccent),
                     ),
                   ),
@@ -327,7 +343,7 @@ class _HomePageState extends State<HomePage> {
                       dense: true,
                       title: Text('Expenses', style: smallTextStyle, maxLines: 1),
                       subtitle: Text(
-                        'RM${Utils.getAmountInDecimalString(model.totalExpenses)}',
+                        'RM ${Utils.getAmountInDecimalString(model.totalExpenses)}',
                         //'RM99999999999999999999.00',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

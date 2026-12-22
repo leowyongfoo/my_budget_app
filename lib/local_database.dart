@@ -25,16 +25,18 @@ class LocalDatabase {
 
   Future<Database> _openAppDatabase() async {
     final textNotNull = 'TEXT NOT NULL';
+    final integerNotNull = 'INTEGER NOT NULL';
     var path = join(await getDatabasesPath(), 'app.db');
 
     return await openDatabase(path, version: 1, onCreate: (Database db, int version) async {
       await db.execute("CREATE TABLE $tbCashRecord ("
           "id INTEGER PRIMARY KEY, "
-          "amount INTEGER NOT NULL, "
+          "amount $integerNotNull, "
           "description $textNotNull, "
           "date $textNotNull, "
           "time $textNotNull, "
-          "type INTEGER NOT NULL,"
+          "day $integerNotNull,"
+          "type $integerNotNull,"
           "created_at $textNotNull)");
     });
   }

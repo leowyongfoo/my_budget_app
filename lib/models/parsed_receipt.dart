@@ -3,6 +3,7 @@ class ParsedReceipt {
   final String amount;
   final String date;
   final String time;
+  final String day;
   final String category;
 
   ParsedReceipt({
@@ -10,6 +11,7 @@ class ParsedReceipt {
     required this.amount,
     required this.date,
     required this.time,
+    required this.day,
     required this.category,
   });
 
@@ -19,6 +21,7 @@ class ParsedReceipt {
       amount: json['amount'] as String? ?? '0.00',
       date: json['date'] as String? ?? DateTime.now().toIso8601String().split('T').first,
       time: json['time'] as String? ?? DateTime.now().toIso8601String().split('T')[1],
+      day: json['day'] as String? ?? '',
       category: json['category'] as String? ?? 'Others',
     );
   }
@@ -29,6 +32,7 @@ class ParsedReceipt {
       'amount': amount,
       'date': date,
       'time': time,
+      'day': day,
       'category': category,
     };
   }

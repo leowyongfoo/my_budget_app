@@ -19,8 +19,10 @@ class CashRecordFormPage extends StatefulWidget {
 class _CashRecordFormPageState extends State<CashRecordFormPage> {
   String title = "Add cash record";
   int selectedType = 0;
-  DateTime currentDateTime = DateTime.now();
+  int selectedDay = 0;
+  DateTime selectedDateTime = DateTime.now();
 
+  final currentDateTime = DateTime.now();
   final formKey = GlobalKey<FormState>();
   final amtController = TextEditingController();
   final descController = TextEditingController();
@@ -37,15 +39,17 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
     super.initState();
     if (widget.cashRecord != null) {
       title = "Cash record detail";
-      currentDateTime = DateTime.parse(widget.cashRecord!.date);
+      selectedDateTime = DateTime.parse(widget.cashRecord!.date);
       amtController.text = Utils.getAmountInDecimalString(widget.cashRecord!.amount);
       descController.text = widget.cashRecord!.description;
       updateDateControllerText(DateTime.parse(widget.cashRecord!.date));
       timeController.text = Utils.convertTimeTo12Hour(widget.cashRecord!.time);
       selectedType = widget.cashRecord!.type;
+      selectedDay = widget.cashRecord!.day;
     } else {
-      updateDateControllerText(currentDateTime);
-      timeController.text = timeFormatter.format(currentDateTime);
+      updateDateControllerText(selectedDateTime);
+      timeController.text = timeFormatter.format(selectedDateTime);
+      updateSelectedDayFromDate(selectedDateTime);
     }
   }
 
@@ -102,13 +106,13 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                           context: context,
                           firstDate: DateTime(currentDateTime.year),
                           lastDate: currentDateTime,
-                          initialDate: currentDateTime,
-                          currentDate: currentDateTime,
+                          initialDate: selectedDateTime,
                         );
 
                         if (selectedDate != null) {
-                          currentDateTime = selectedDate;
-                          updateDateControllerText(currentDateTime);
+                          selectedDateTime = selectedDate;
+                          updateDateControllerText(selectedDateTime);
+                          updateSelectedDayFromDate(selectedDateTime);
                         }
                       },
                     ),
@@ -170,8 +174,9 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                               id: widget.cashRecord?.id,
                               amount: Utils.getAmountInCents(amtController.value.text),
                               description: descController.value.text,
-                              date: Utils.YMDFormatter(currentDateTime),
+                              date: Utils.YMDFormatter(selectedDateTime),
                               time: Utils.convertTimeTo24Hour(timeController.value.text),
+                              day: selectedDay,
                               type: selectedType,
                               createdAt: widget.cashRecord?.id != null
                                   ? widget.cashRecord!.createdAt
@@ -181,13 +186,14 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                             if (widget.cashRecord?.id != null) {
                               db.rawUpdate(
                                 "UPDATE $tbCashRecord SET "
-                                "amount = ?, description = ?, date = ?, time = ?, type = ? "
+                                "amount = ?, description = ?, date = ?, time = ?, day = ?, type = ? "
                                 "WHERE id = ? ",
                                 [
                                   record.amount,
                                   record.description,
                                   record.date,
                                   record.time,
+                                  record.day,
                                   record.type,
                                   record.id,
                                 ],
@@ -208,6 +214,10 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
         ),
       ),
     );
+  }
+
+  void updateSelectedDayFromDate(DateTime date){
+    selectedDay = date.weekday - 1;
   }
 
   void updateDateControllerText(DateTime date){
