@@ -30,14 +30,16 @@ class LocalDatabase {
 
     return await openDatabase(path, version: 1, onCreate: (Database db, int version) async {
       await db.execute("CREATE TABLE $tbCashRecord ("
-          "id INTEGER PRIMARY KEY, "
-          "amount $integerNotNull, "
-          "description $textNotNull, "
-          "date $textNotNull, "
-          "time $textNotNull, "
-          "day $integerNotNull,"
-          "type $integerNotNull,"
-          "created_at $textNotNull)");
+          "${CashRecordFields.id} INTEGER PRIMARY KEY, "
+          "${CashRecordFields.amount} $integerNotNull, "
+          "${CashRecordFields.title} $textNotNull, "
+          "${CashRecordFields.description} $textNotNull, "
+          "${CashRecordFields.date} $textNotNull, "
+          "${CashRecordFields.time} $textNotNull, "
+          "${CashRecordFields.day} $integerNotNull, "
+          "${CashRecordFields.type} $integerNotNull, "
+          "${CashRecordFields.createdAt} $textNotNull, "
+          "${CashRecordFields.updatedAt} $textNotNull)");
     });
   }
 

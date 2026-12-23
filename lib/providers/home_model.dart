@@ -30,9 +30,7 @@ class HomeModel extends ChangeNotifier {
       _currentDateTime.year,
       _currentDateTime.month,
       _currentDateTime.day,
-    ).subtract(Duration(days: _currentDateTime.day - DateTime.monday));
-    print('current date time: ${_currentDateTime.day}');
-    print('monday: ${monday.day}');
+    ).subtract(Duration(days: _currentDateTime.weekday - DateTime.monday));
     final db = await LocalDatabase.instance.appDatabase();
     final data = await db.rawQuery(
       'SELECT day, SUM(amount) as amount FROM $tbCashRecord '
@@ -67,6 +65,5 @@ class HomeModel extends ChangeNotifier {
     _recentTrx = cashRecordList.isNotEmpty && cashRecordList.length > 5
         ? cashRecordList.sublist(0, 5)
         : cashRecordList;
-    print('length: ${_recentTrx.length}');
   }
 }

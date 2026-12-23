@@ -16,7 +16,7 @@ class Utils {
   }
 
   static String convertTimeTo12Hour(String time) {
-    var parsedTime = DateFormat("hh:mm").parse(time);
+    var parsedTime = DateFormat("HH:mm").parse(time);
     return DateFormat("h:mm a").format(parsedTime);
   }
 

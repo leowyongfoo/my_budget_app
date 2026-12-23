@@ -124,8 +124,7 @@ class _TransactionPageState extends State<TransactionPage> {
                     elevation: 5.0,
                     child: ListTile(
                       key: ValueKey(cashRecordList[index].id),
-                      leading: CircleAvatar(child: Text(cashRecordList[index].description[0])),
-                      title: Text(cashRecordList[index].description),
+                      title: Text(cashRecordList[index].title ),
                       subtitle: Text(
                         '${cashRecordList[index].date}, ${Utils.convertTimeTo12Hour(cashRecordList[index].time)}',
                       ),

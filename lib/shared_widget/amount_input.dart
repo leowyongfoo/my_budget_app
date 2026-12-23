@@ -14,7 +14,7 @@ class AmountInput extends StatelessWidget {
       controller: controller,
       keyboardType: TextInputType.number,
       decoration: InputDecoration(
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0)),
         prefixText: "RM ",
         labelText: "Amount",
       ),

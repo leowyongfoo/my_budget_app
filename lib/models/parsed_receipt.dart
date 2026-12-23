@@ -21,7 +21,7 @@ class ParsedReceipt {
       amount: json['amount'] as String? ?? '0.00',
       date: json['date'] as String? ?? DateTime.now().toIso8601String().split('T').first,
       time: json['time'] as String? ?? DateTime.now().toIso8601String().split('T')[1],
-      day: json['day'] as String? ?? '',
+      day: json['day'] as String? ?? (DateTime.now().weekday - 1).toString(),
       category: json['category'] as String? ?? 'Others',
     );
   }

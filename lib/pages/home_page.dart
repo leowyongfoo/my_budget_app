@@ -38,12 +38,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
-  void dispose() {
-    // TODO: implement dispose
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final model = Provider.of<HomeModel>(context);
     return Scaffold(
@@ -116,37 +110,35 @@ class _HomePageState extends State<HomePage> {
     return AppCardWidget(
       child: Container(
         height: 150,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 25.0),
-          child: LineChart(
-            LineChartData(
-              gridData: FlGridData(show: false),
-              borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    //reservedSize: 0.5,
-                    interval: 1,
-                    getTitlesWidget: bottomTitleWidgets,
-                  ),
+        padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 30.0),
+        child: LineChart(
+          LineChartData(
+            gridData: FlGridData(show: false),
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  //reservedSize: 0.5,
+                  interval: 1,
+                  getTitlesWidget: bottomTitleWidgets,
                 ),
               ),
-              minX: 0,
-              maxX: 6,
-              minY: 0,
-              maxY: generateMaxY(model.dailyAmount),
-              lineBarsData: [
-                LineChartBarData(
-                  spots: generateChartData(model.dailyAmount),
-                  isCurved: false,
-                  dotData: const FlDotData(show: true),
-                ),
-              ],
             ),
+            minX: 0,
+            maxX: 6,
+            minY: 0,
+            maxY: generateMaxY(model.dailyAmount),
+            lineBarsData: [
+              LineChartBarData(
+                spots: generateChartData(model.dailyAmount),
+                isCurved: true,
+                dotData: const FlDotData(show: true),
+              ),
+            ],
           ),
         ),
       ),
@@ -160,11 +152,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<FlSpot> generateChartData(List<DailyAmount> dailyAmount){
-    print('${dailyAmount.map((e) => 'day=${e.day}, amount=${e.amount}').toList()}');
     final data = dailyAmount
-        .map((e) => FlSpot(e.day.toDouble(), e.amount / 100)
+        .map((e) => FlSpot((e.day - 1).toDouble(), e.amount / 100)
     ).toList();
-    print('chat data: ${data.toString()}');
     return data;
   }
 
@@ -212,7 +202,11 @@ class _HomePageState extends State<HomePage> {
                           barrierDismissible: false,
                           builder: (_) => const Center(child: CircularProgressIndicator()),
                         );
-
+                        //scan receipt
+                        // final parsed = await ReceiptParserService().scanReceiptText(
+                        //   File(picked.path),
+                        // );
+                        //receipt parser
                         try {
                           final parsed = await ReceiptParserService().scanAndParse(
                             File(picked.path),
@@ -223,7 +217,8 @@ class _HomePageState extends State<HomePage> {
                           print('parsed receipt: ${jsonEncode(parsed)}');
                           final cashRecord = CashRecord(
                             amount: Utils.getAmountInCents(parsed.amount),
-                            description: parsed.merchant,
+                            title: parsed.merchant,
+                            description: '',
                             date: parsed.date,
                             time: parsed.time,
                             day: int.parse(parsed.day),
@@ -233,7 +228,7 @@ class _HomePageState extends State<HomePage> {
                           context.push('/addTransaction', extra: cashRecord);
                         } catch (e) {
                           if (!context.mounted) return;
-                          Navigator.of(context, rootNavigator: true).pop();
+                          //Navigator.of(context, rootNavigator: true).pop();
                           print('error: $e');
                           ScaffoldMessenger.of(
                             context,
@@ -285,7 +280,7 @@ class _HomePageState extends State<HomePage> {
                   final trx = model.recentTrx;
                   return ListTile(
                     dense: true,
-                    title: Text(trx[index].description, style: TextStyle(fontSize: 14)),
+                    title: Text(trx[index].title, style: TextStyle(fontSize: 14)),
                     subtitle: Text(
                       '${trx[index].date}, ${Utils.convertTimeTo12Hour(trx[index].time)}',
                     ),
