@@ -9,7 +9,7 @@ class TransactionModel with ChangeNotifier {
   final monthDuration = Duration(days: 31);
   final currentDateTime = DateTime.now();
   List<CashRecord> _cashRecordList = [];
-  bool _isLoading = true;
+  bool _isLoading = true, _filterExpanses = false;
   late DateTimeRange _dateTimeRange;
 
 
@@ -19,12 +19,18 @@ class TransactionModel with ChangeNotifier {
 
   List<CashRecord> get cashRecordList => _cashRecordList;
   bool get isLoading => _isLoading;
+  bool get filterExpanses => _filterExpanses;
   DateTimeRange get dateTimeRange => _dateTimeRange;
 
   void initializeData(){
     _dateTimeRange = DateTimeRange(start: DateTime(currentDateTime.year, currentDateTime.month), end: currentDateTime);
     _isLoading = true;
     _cashRecordList.clear();
+    notifyListeners();
+  }
+
+  void updateFilterExpenses(bool value){
+    _filterExpanses = value;
     notifyListeners();
   }
 

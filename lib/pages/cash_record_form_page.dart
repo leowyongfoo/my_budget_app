@@ -18,7 +18,7 @@ class CashRecordFormPage extends StatefulWidget {
 }
 
 class _CashRecordFormPageState extends State<CashRecordFormPage> {
-  String title = "Add cash record";
+  String title = "Transaction detail";
   int selectedType = 0;
   int selectedDay = 0;
   CategoryEnum selectedCategory = CategoryEnum.foodBeverage;
@@ -41,7 +41,6 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
     // TODO: implement initState
     super.initState();
     if (widget.cashRecord != null) {
-      title = "Cash record detail";
       selectedDateTime = DateTime.parse(widget.cashRecord!.date);
       amtController.text = Utils.getAmountInDecimalString(widget.cashRecord!.amount);
       titleController.text = widget.cashRecord!.title;

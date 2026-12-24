@@ -50,7 +50,7 @@ class _HomePageState extends State<HomePage> {
             buildHeaderSummary(model),
             SizedBox(height: 10.0),
             Text('Quick action'),
-            buildQuickAction(context),
+            buildQuickAction(context, model),
             SizedBox(height: 10.0),
             Text('Daily expenses'),
             buildWeeklyChart(model),
@@ -185,7 +185,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  IntrinsicHeight buildQuickAction(BuildContext context) {
+  IntrinsicHeight buildQuickAction(BuildContext context, HomeModel model) {
     return IntrinsicHeight(
       child: Row(
         children: [
@@ -198,12 +198,8 @@ class _HomePageState extends State<HomePage> {
                   child: AppCardWidget(
                     child: InkWell(
                       onTap: () async {
-                        final picker = ImagePicker();
-                        final picked = await picker.pickImage(
-                          source: ImageSource.camera,
-                          imageQuality: 85,
-                        );
-                        if (picked == null) return;
+                        final pickedImage = await pickImage();
+                        if (pickedImage == null) return;
 
                         // Show loading dialog while OCR + Gemini run
                         showDialog(
@@ -218,7 +214,7 @@ class _HomePageState extends State<HomePage> {
                         //receipt parser
                         try {
                           final parsed = await ReceiptParserService().scanAndParse(
-                            File(picked.path),
+                            File(pickedImage.path),
                           );
                           if (!context.mounted) return;
                           Navigator.of(context, rootNavigator: true).pop(); // Dismiss loader
@@ -235,10 +231,13 @@ class _HomePageState extends State<HomePage> {
                             categoryId: CategoryEnum.values.byName(parsed.category).id,
                           );
                           // Navigate via GoRouter with pre-filled data for user confirmation
-                          context.push('/addTransaction', extra: cashRecord);
+                          var result = await context.push('/addTransaction', extra: cashRecord);
+                          if(result != null) {
+                            model.loadHomeData();
+                          }
                         } catch (e) {
                           if (!context.mounted) return;
-                          //Navigator.of(context, rootNavigator: true).pop();
+                          Navigator.of(context, rootNavigator: true).pop();
                           print('error: $e');
                           ScaffoldMessenger.of(
                             context,
@@ -261,13 +260,55 @@ class _HomePageState extends State<HomePage> {
             child: AppCardWidget(
               child: InkWell(
                 onTap: () async {
-                  await context.push('/addTransaction');
+                  var result = await context.push('/addTransaction');
+                  if(result != null) {
+                    model.loadHomeData();
+                  }
                 },
                 child: Container(
                   padding: const EdgeInsets.all(8.0),
                   child: Column(children: [Icon(Icons.add_circle), Text('Add')]),
                 ),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<XFile?> pickImage() async {
+    final picker = ImagePicker();
+    final ImageSource? imgSrc = await showImageSrcDialog();
+    print('imgSrc: ${imgSrc}');
+    if(imgSrc == null) return null;
+    final picked = await picker.pickImage(
+      source: imgSrc,
+      imageQuality: 85,
+    );
+
+    return picked;
+  }
+
+  Future<ImageSource?> showImageSrcDialog(){
+    return showDialog<ImageSource>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, ImageSource.gallery),
+            child: ListTile(
+              title: Text('Gallery'),
+              leading: Icon(Icons.image),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, ImageSource.camera),
+            child: ListTile(
+              title: Text('Camera'),
+              leading: Icon(Icons.camera_alt),
+              contentPadding: EdgeInsets.zero,
             ),
           ),
         ],

@@ -37,13 +37,12 @@ class _TransactionPageState extends State<TransactionPage> {
     final model = Provider.of<TransactionModel>(context);
     return Scaffold(
       appBar: AppBar(
-        //backgroundColor: Theme.of(context).colorScheme.primaryFixed,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         //toolbarHeight: MediaQuery.of(context).size.height / 6,
         title: TextFormField(
           readOnly: true,
           controller: dateRangeController,
           decoration: InputDecoration(
-            //border: OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
             suffixIcon: Icon(Icons.arrow_drop_down),
           ),
           onTap: () async {
@@ -71,26 +70,31 @@ class _TransactionPageState extends State<TransactionPage> {
               displayModalBottom(
                 context: context,
                 builder: (context) {
-                  return Column(
-                    mainAxisSize: .min,
-                    children: [
-                      ListTile(
-                        leading: Icon(Icons.edit),
-                        title: Text('Expenses'),
-                        onTap: () async {
-                          Navigator.pop(context);
-                          model.readCashRecordFromDb(type: 0);
-                        },
-                      ),
-                      ListTile(
-                        leading: Icon(Icons.delete),
-                        title: Text('Income'),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          model.readCashRecordFromDb(type: 1);
-                        },
-                      ),
-                    ],
+                  return ChangeNotifierProvider<TransactionModel>.value(
+                    value: model,
+                    child: Consumer<TransactionModel>(
+                      builder: (context, model, child) {
+                        return Column(
+                          mainAxisSize: .min,
+                          children: [
+                            CheckboxListTile(
+                              title: Text('Expenses'),
+                              value: model.filterExpanses,
+                              onChanged: (bool? value) {
+                                model.updateFilterExpenses(value!);
+                              },
+                            ),
+                            CheckboxListTile(
+                              title: Text('Income'),
+                              value: model.filterExpanses,
+                              onChanged: (bool? value) {
+                                model.updateFilterExpenses(value!);
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   );
                 },
               );
