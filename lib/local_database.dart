@@ -38,6 +38,7 @@ class LocalDatabase {
           "${CashRecordFields.time} $textNotNull, "
           "${CashRecordFields.day} $integerNotNull, "
           "${CashRecordFields.type} $integerNotNull, "
+          "${CashRecordFields.categoryId} $integerNotNull, "
           "${CashRecordFields.createdAt} $textNotNull, "
           "${CashRecordFields.updatedAt} $textNotNull)");
     });

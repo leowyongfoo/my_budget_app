@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
+import 'package:my_budget_app/models/category_enum.dart';
 import 'package:my_budget_app/models/daily_amount.dart';
 import 'package:my_budget_app/pages/transaction_page.dart';
 import 'package:my_budget_app/providers/home_model.dart';
@@ -106,42 +107,50 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  AppCardWidget buildWeeklyChart(HomeModel model) {
-    return AppCardWidget(
-      child: Container(
-        height: 150,
-        padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 30.0),
-        child: LineChart(
-          LineChartData(
-            gridData: FlGridData(show: false),
-            borderData: FlBorderData(show: false),
-            titlesData: FlTitlesData(
-              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  //reservedSize: 0.5,
-                  interval: 1,
-                  getTitlesWidget: bottomTitleWidgets,
-                ),
-              ),
-            ),
-            minX: 0,
-            maxX: 6,
-            minY: 0,
-            maxY: generateMaxY(model.dailyAmount),
-            lineBarsData: [
-              LineChartBarData(
-                spots: generateChartData(model.dailyAmount),
-                isCurved: true,
-                dotData: const FlDotData(show: true),
-              ),
-            ],
+  Widget buildWeeklyChart(HomeModel model) {
+    return Stack(
+      children: [
+        AppCardWidget(
+          child: SizedBox(
+            height: 160,
+            width: double.infinity,
           ),
         ),
-      ),
+        Container(
+          height: 140,
+          padding: const EdgeInsets.fromLTRB(30, 30, 30, 0.0),
+          child: LineChart(
+            LineChartData(
+              gridData: FlGridData(show: false),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    //reservedSize: 0.5,
+                    interval: 1,
+                    getTitlesWidget: bottomTitleWidgets,
+                  ),
+                ),
+              ),
+              minX: 0,
+              maxX: 6,
+              minY: 0,
+              maxY: generateMaxY(model.dailyAmount),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: generateChartData(model.dailyAmount),
+                  isCurved: true,
+                  dotData: const FlDotData(show: true),
+                ),
+              ],
+            ),
+          ),
+        )
+      ],
     );
   }
 
@@ -223,6 +232,7 @@ class _HomePageState extends State<HomePage> {
                             time: parsed.time,
                             day: int.parse(parsed.day),
                             type: 0,
+                            categoryId: CategoryEnum.values.byName(parsed.category).id,
                           );
                           // Navigate via GoRouter with pre-filled data for user confirmation
                           context.push('/addTransaction', extra: cashRecord);

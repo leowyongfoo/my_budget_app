@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
+import 'models/category_enum.dart';
 import 'models/parsed_receipt.dart';
 
 class ReceiptParserService {
@@ -15,7 +16,7 @@ class ReceiptParserService {
       'time': Schema.string(description: 'Transaction time in hh:mm 24 hour format'),
       'day': Schema.string(description: 'Transaction date weekday in number'),
       'category': Schema.enumString(
-        enumValues: ['food & dining', 'Groceries', 'Transport', 'Shopping', 'Bills'],
+        enumValues: CategoryEnum.values.map((e) => e.name).toList(),
         description: 'Best matching expenses category',
       ),
     },

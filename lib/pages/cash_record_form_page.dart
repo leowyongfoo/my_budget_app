@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
+import 'package:my_budget_app/models/category_enum.dart';
 import 'package:my_budget_app/shared_widget/amount_input.dart';
 
 import '../utils.dart';
@@ -20,6 +21,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
   String title = "Add cash record";
   int selectedType = 0;
   int selectedDay = 0;
+  CategoryEnum selectedCategory = CategoryEnum.foodBeverage;
   DateTime selectedDateTime = DateTime.now();
 
   final currentDateTime = DateTime.now();
@@ -48,6 +50,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
       timeController.text = Utils.convertTimeTo12Hour(widget.cashRecord!.time);
       selectedType = widget.cashRecord!.type;
       selectedDay = widget.cashRecord!.day;
+      selectedCategory = CategoryEnum.values.firstWhere((e) => widget.cashRecord!.categoryId == e.id);
     } else {
       updateDateControllerText(selectedDateTime);
       timeController.text = timeFormatter.format(selectedDateTime);
@@ -190,6 +193,19 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                   ),
                 ),
                 SizedBox(height: 10.0),
+                DropdownMenuFormField(
+                  enabled: widget.enableEdit,
+                  width: double.infinity,
+                  dropdownMenuEntries: CategoryEnum.values
+                      .map((e) => DropdownMenuEntry(value: e, label: e.label, trailingIcon: e.icon))
+                      .toList(),
+                  initialSelection: selectedCategory,
+                  onSelected: (value) => selectedCategory = value!,
+                  inputDecorationTheme: InputDecorationTheme(
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0)),
+                  ),
+                ),
+                SizedBox(height: 10.0),
                 TextFormField(
                   maxLines: 5,
                   enabled: widget.enableEdit,
@@ -215,6 +231,7 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                           time: Utils.convertTimeTo24Hour(timeController.value.text),
                           day: selectedDay,
                           type: selectedType,
+                          categoryId: selectedCategory.id,
                           createdAt: widget.cashRecord?.id != null
                               ? widget.cashRecord!.createdAt
                               : Utils.convertToDbTimestamp(DateTime.now()),
@@ -227,10 +244,10 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                           db.rawUpdate(
                             "UPDATE $tbCashRecord SET "
                                 "amount = ?, title = ?, description = ?, date = ?, "
-                                "time = ?, day = ?, type = ?, updated_at = ? "
+                                "time = ?, day = ?, type = ?, category_id = ?, updated_at = ? "
                                 "WHERE id = ? ",
                             [record.amount, record.title, record.description, record.date, record.time,
-                              record.day, record.type, record.updatedAt, record.id],
+                              record.day, record.type, record.categoryId, record.updatedAt, record.id],
                           );
                         } else {
                           db.insert(tbCashRecord, record.toJson());

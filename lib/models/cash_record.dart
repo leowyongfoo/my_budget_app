@@ -9,6 +9,7 @@ class CashRecordFields {
   static const String time = 'time';
   static const String day = 'day';
   static const String type = 'type';
+  static const String categoryId = 'category_id';
   static const String createdAt = 'created_at';
   static const String updatedAt = 'updated_at';
 }
@@ -22,6 +23,7 @@ class CashRecord {
   final String time;
   final int day;
   final int type;
+  final int categoryId;
   final String? createdAt;
   final String? updatedAt;
 
@@ -34,6 +36,7 @@ class CashRecord {
     required this.time,
     required this.day,
     required this.type,
+    required this.categoryId,
     this.createdAt,
     this.updatedAt,
   });
@@ -47,6 +50,7 @@ class CashRecord {
       time = json['time'] as String,
       day = json['day'] as int,
       type = json['type'] as int,
+        categoryId = json['category_id'] as int,
       createdAt = json['created_at'] as String?,
       updatedAt = json['updated_at'] as String?;
 
@@ -60,6 +64,7 @@ class CashRecord {
       CashRecordFields.time: time,
       CashRecordFields.day: day,
       CashRecordFields.type: type,
+      CashRecordFields.categoryId: categoryId,
       CashRecordFields.createdAt: createdAt,
       CashRecordFields.updatedAt: updatedAt,
     };
