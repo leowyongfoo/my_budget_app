@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:my_budget_app/models/trx_type_enum.dart';
 import 'package:my_budget_app/providers/transaction_model.dart';
 import 'package:my_budget_app/shared_widget/loading_indicator.dart';
 import 'package:my_budget_app/utils.dart';
@@ -77,20 +78,15 @@ class _TransactionPageState extends State<TransactionPage> {
                         return Column(
                           mainAxisSize: .min,
                           children: [
-                            CheckboxListTile(
-                              title: Text('Expenses'),
-                              value: model.filterExpanses,
-                              onChanged: (bool? value) {
-                                model.updateFilterExpenses(value!);
-                              },
-                            ),
-                            CheckboxListTile(
-                              title: Text('Income'),
-                              value: model.filterExpanses,
-                              onChanged: (bool? value) {
-                                model.updateFilterExpenses(value!);
-                              },
-                            ),
+                            ...TrxTypeEnum.values.map((e) {
+                              return CheckboxListTile(
+                                title: Text(e.label),
+                                value: model.filterExpanses,
+                                onChanged: (bool? value) {
+                                  model.updateFilterExpenses(value!);
+                                },
+                              );
+                            }),
                           ],
                         );
                       },

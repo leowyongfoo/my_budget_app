@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:my_budget_app/models/cash_record.dart';
 import 'package:my_budget_app/local_database.dart';
 import 'package:my_budget_app/models/category_enum.dart';
+import 'package:my_budget_app/models/trx_type_enum.dart';
 import 'package:my_budget_app/shared_widget/amount_input.dart';
 
 import '../utils.dart';
@@ -33,8 +34,6 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
   final timeController = TextEditingController();
 
   final DateFormat timeFormatter = DateFormat('h:mm a');
-
-  final Map<int, String> cashRecordType = {0: 'Expenses', 1: 'Income'};
 
   @override
   void initState() {
@@ -182,8 +181,8 @@ class _CashRecordFormPageState extends State<CashRecordFormPage> {
                 DropdownMenuFormField(
                   enabled: widget.enableEdit,
                   width: double.infinity,
-                  dropdownMenuEntries: cashRecordType.entries
-                      .map((e) => DropdownMenuEntry(value: e.key, label: e.value))
+                  dropdownMenuEntries: TrxTypeEnum.values
+                      .map((e) => DropdownMenuEntry(value: e.id, label: e.label))
                       .toList(),
                   initialSelection: selectedType,
                   onSelected: (value) => selectedType = value!,
