@@ -77,13 +77,15 @@ class _TransactionPageState extends State<TransactionPage> {
                       builder: (context, model, child) {
                         return Column(
                           mainAxisSize: .min,
+                          crossAxisAlignment: .end,
                           children: [
                             ...TrxTypeEnum.values.map((e) {
-                              return CheckboxListTile(
+                              return ListTile(
                                 title: Text(e.label),
-                                value: model.filterExpanses,
-                                onChanged: (bool? value) {
-                                  model.updateFilterExpenses(value!);
+                                trailing: Icon(Icons.navigate_next),
+                                onTap: () {
+                                  model.filterTransactionType(e);
+                                  Navigator.of(context).pop();
                                 },
                               );
                             }),
@@ -237,16 +239,6 @@ class _TransactionPageState extends State<TransactionPage> {
       builder: builder
     );
   }
-
-  // readCashRecordFromDb() async {
-  //   final db = await LocalDatabase.instance.appDatabase();
-  //   var data = await db.query(tbCashRecord, orderBy: 'created_at DESC, date DESC, time DESC');
-  //   setState(() {
-  //     cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
-  //     totalExpenses = cashRecordList.where((element) => element.type == 0).map((e) => e.amount).fold(0, (a, b) => a + b);
-  //     totalIncome = cashRecordList.where((element) => element.type == 1).map((e) => e.amount).fold(0, (a, b) => a + b);
-  //   });
-  // }
 
   // deleteCashRecordFromDb(int id) async {
   //   final db = await LocalDatabase.instance.appDatabase();

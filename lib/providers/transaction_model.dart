@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:my_budget_app/models/trx_type_enum.dart';
 import 'package:my_budget_app/utils.dart';
 
 import '../models/cash_record.dart';
@@ -29,8 +30,18 @@ class TransactionModel with ChangeNotifier {
     notifyListeners();
   }
 
-  void updateFilterExpenses(bool value){
-    _filterExpanses = value;
+  Future<void> filterTransactionType(TrxTypeEnum type) async {
+    final db = await LocalDatabase.instance.appDatabase();
+    var data = await db.query(tbCashRecord,
+      where: 'date >= ? AND date < ? AND type = ?',
+      whereArgs: [
+        Utils.YMDFormatter(_dateTimeRange.start),
+        Utils.YMDFormatter(_dateTimeRange.end.add(Duration(days: 1))),
+        type.id
+      ],
+      orderBy: 'date DESC, time DESC, created_at DESC',
+    );
+    _cashRecordList = data.map((json) => CashRecord.fromJson(json)).toList();
     notifyListeners();
   }
 
@@ -44,17 +55,16 @@ class TransactionModel with ChangeNotifier {
     await db.rawDelete("DELETE FROM $tbCashRecord WHERE id = ? ", [id]);
   }
 
-  Future<void> readCashRecordFromDb({int? type, bool isInitialLoad = false}) async {
+  Future<void> readCashRecordFromDb({bool isInitialLoad = false}) async {
     if(!isInitialLoad) {
       _isLoading = true;
       notifyListeners();
     }
     print('start date: ${_dateTimeRange.start}');
     try{
-      String filterType = type != null ? 'AND type = $type' : '';
       final db = await LocalDatabase.instance.appDatabase();
       var data = await db.query(tbCashRecord,
-        where: 'date >= ? AND date < ? $filterType',
+        where: 'date >= ? AND date < ?',
         whereArgs: [
           Utils.YMDFormatter(_dateTimeRange.start),
           Utils.YMDFormatter(_dateTimeRange.end.add(Duration(days: 1))),
